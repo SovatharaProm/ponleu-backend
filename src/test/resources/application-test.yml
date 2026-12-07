@@ -1,0 +1,20 @@
+ponleu:
+  security:
+    jwt-secret: test-only-jwt-secret-with-enough-length-for-hs256
+  bootstrap:
+    super-admin-username: root
+    super-admin-password: root-test-password
+  camdx:
+    client-id: KH/TEST/PONLEU/tests
+    api-key: test-api-key
+    push-secret: test-only-push-secret-with-enough-length
+    read-timeout: PT2S
+  sources:
+    mode: CAMDX
+  sync:
+    enabled: false
+  jobs:
+    enabled: false
+    retry-delays: PT0S,PT0S,PT0S
+  storage:
+    path: target/test-storage

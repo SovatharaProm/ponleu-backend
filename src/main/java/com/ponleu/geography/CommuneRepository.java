@@ -1,0 +1,23 @@
+package com.ponleu.geography;
+
+import java.util.Collection;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+public interface CommuneRepository extends JpaRepository<Commune, String> {
+
+    List<Commune> findByDistrictCodeOrderByCode(String districtCode);
+
+    @Query("select c.code from Commune c where c.code in :codes")
+    List<String> findExistingCodes(Collection<String> codes);
+
+    @Query("""
+            select c from Commune c
+            join fetch c.district d
+            join fetch d.province
+            where c.code in :codes
+            order by c.code
+            """)
+    List<Commune> findWithLocation(Collection<String> codes);
+}
