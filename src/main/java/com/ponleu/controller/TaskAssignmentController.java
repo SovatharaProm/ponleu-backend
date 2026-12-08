@@ -13,12 +13,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/admin/tasks")
-public class AdminTaskController {
+@RequestMapping("/tasks")
+public class TaskAssignmentController {
 
     private final TaskAssignmentService taskAssignment;
 
-    public AdminTaskController(TaskAssignmentService taskAssignment) {
+    public TaskAssignmentController(TaskAssignmentService taskAssignment) {
         this.taskAssignment = taskAssignment;
     }
 

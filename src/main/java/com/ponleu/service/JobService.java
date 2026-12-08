@@ -1,8 +1,10 @@
 package com.ponleu.service;
 
+import com.ponleu.dto.request.JobListQuery;
 import com.ponleu.entity.ProcessingJob;
 import com.ponleu.enums.JobStatus;
 import com.ponleu.enums.JobType;
+import com.ponleu.repository.Filters;
 import com.ponleu.repository.ProcessingJobRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -10,7 +12,8 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,8 +74,8 @@ public class JobService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProcessingJob> byStatus(JobStatus status, int limit) {
-        return jobs.findByStatusOrderByCreatedAtDesc(status, Limit.of(limit));
+    public Page<ProcessingJob> list(JobListQuery query) {
+        return jobs.findAll(Specification.allOf(Filters.in(query.status(), "status"), Filters.in(query.type(), "type")), query.pageable());
     }
 
     @Transactional(readOnly = true)

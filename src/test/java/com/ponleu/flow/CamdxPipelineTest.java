@@ -139,9 +139,9 @@ class CamdxPipelineTest extends IntegrationTest {
         Long taskId = task("RET005").id();
         String officerToken = api().login(username(officerOf.get("020102")), OFFICER_PASSWORD);
 
-        ApiClient.Response mine = api().get("/api/v1/tasks?assigned=me", officerToken);
-        assertThat(mine.data().path("totalItems").asInt()).isEqualTo(2);
-        assertThat(mine.data().path("items").get(0).path("priority").asString()).isEqualTo("HIGH");
+        ApiClient.Response mine = api().get("/api/v1/tasks?filter[assignee]=me", officerToken);
+        assertThat(mine.meta().path("total").asInt()).isEqualTo(2);
+        assertThat(mine.data().get(0).path("priority").asString()).isEqualTo("HIGH");
 
         JsonNode detail = api().get("/api/v1/tasks/" + taskId, officerToken).data();
         assertThat(detail.path("personDataMasked").asBoolean()).isFalse();
@@ -167,7 +167,7 @@ class CamdxPipelineTest extends IntegrationTest {
         JsonNode summary = api().get("/api/v1/tasks/summary", rootToken).data();
         assertThat(summary.path("PENDING").asInt()).isEqualTo(15);
         assertThat(summary.path("unassigned").asInt()).isEqualTo(4);
-        JsonNode queue = api().get("/api/v1/tasks?assigned=none", rootToken).data().path("items");
+        JsonNode queue = api().get("/api/v1/tasks?filter[assignee]=none", rootToken).data();
         assertThat(StreamSupport.stream(queue.spliterator(), false).map(item -> item.path("unassignedReason").asString()).collect(Collectors.toSet()))
                 .containsExactlyInAnyOrder("MISSING_NATIONAL_ID", "UNKNOWN_COMMUNE", "NO_OFFICER_FOR_COMMUNE", "MISSING_LOCATION");
     }
@@ -178,30 +178,30 @@ class CamdxPipelineTest extends IntegrationTest {
         pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         drainJobs();
 
-        assertThat(api().delete("/api/v1/admin/users/" + officerOf.get("010202") + "/communes/010202", rootToken).status()).isEqualTo(200);
+        assertThat(api().delete("/api/v1/users/" + officerOf.get("010202") + "/communes/010202", rootToken).status()).isEqualTo(200);
         assertThat(task("RET002").unassignedReason()).isEqualTo("NO_OFFICER_FOR_COMMUNE");
-        assertThat(api().post("/api/v1/admin/users/" + officerOf.get("010202") + "/communes", rootToken,
+        assertThat(api().post("/api/v1/users/" + officerOf.get("010202") + "/communes", rootToken,
                 Map.of("communeCodes", List.of("010202", "120101"))).status()).isEqualTo(200);
         assertThat(task("RET002").officerId()).isEqualTo(officerOf.get("010202"));
         assertThat(task("RET017").officerId()).isEqualTo(officerOf.get("010202"));
 
         Long officer020102 = officerOf.get("020102");
-        assertThat(api().patch("/api/v1/admin/users/" + officer020102 + "/status", rootToken, Map.of("active", false)).status()).isEqualTo(200);
+        assertThat(api().patch("/api/v1/users/" + officer020102, rootToken, Map.of("active", false)).status()).isEqualTo(200);
         assertThat(task("RET005").unassignedReason()).isEqualTo("NO_OFFICER_FOR_COMMUNE");
-        assertThat(api().patch("/api/v1/admin/users/" + officer020102 + "/status", rootToken, Map.of("active", true)).status()).isEqualTo(200);
+        assertThat(api().patch("/api/v1/users/" + officer020102, rootToken, Map.of("active", true)).status()).isEqualTo(200);
         assertThat(task("RET005").officerId()).isEqualTo(officer020102);
         assertThat(task("RET015").officerId()).isEqualTo(officer020102);
 
         Long missingLocation = task("RET018").id();
-        ApiClient.Response manual = api().put("/api/v1/admin/tasks/" + missingLocation + "/assignee", rootToken,
+        ApiClient.Response manual = api().put("/api/v1/tasks/" + missingLocation + "/assignee", rootToken,
                 Map.of("officerId", officerOf.get("240101")));
         assertThat(manual.code()).isEqualTo("TASK_ASSIGNED");
         assertThat(task("RET018").officerId()).isEqualTo(officerOf.get("240101"));
-        ApiClient.Response wrongCommune = api().put("/api/v1/admin/tasks/" + task("RET016").id() + "/assignee", rootToken,
+        ApiClient.Response wrongCommune = api().put("/api/v1/tasks/" + task("RET016").id() + "/assignee", rootToken,
                 Map.of("officerId", officerOf.get("240101"), "communeCode", "010201"));
         assertThat(wrongCommune.code()).isEqualTo("OFFICER_NOT_IN_COMMUNE");
 
-        JsonNode overview = api().get("/api/v1/admin/commune-assignments?districtCode=0102", rootToken).data();
+        JsonNode overview = api().get("/api/v1/commune-assignments?filter[districtCode]=0102", rootToken).data();
         JsonNode banteayNeang = StreamSupport.stream(overview.spliterator(), false)
                 .filter(row -> row.path("commune").path("code").asString().equals("010201")).findFirst().orElseThrow();
         assertThat(banteayNeang.path("officers").size()).isEqualTo(2);

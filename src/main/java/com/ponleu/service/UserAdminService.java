@@ -1,6 +1,7 @@
 package com.ponleu.service;
 
 import com.ponleu.dto.request.CreateUserRequest;
+import com.ponleu.dto.request.UserListQuery;
 import com.ponleu.dto.response.UserDetailResponse;
 import com.ponleu.dto.response.UserResponse;
 import com.ponleu.entity.UserAccount;
@@ -11,9 +12,12 @@ import com.ponleu.enums.Role;
 import com.ponleu.enums.SessionRevokeReason;
 import com.ponleu.exception.ApiException;
 import com.ponleu.exception.ErrorCode;
+import com.ponleu.repository.Filters;
 import com.ponleu.repository.UserRepository;
 import com.ponleu.security.CurrentUser;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,9 +58,9 @@ public class UserAdminService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserResponse> list(Role role) {
-        List<UserAccount> accounts = role == null ? users.findAllByOrderByRoleAscUsernameAsc() : users.findByRoleOrderByUsernameAsc(role);
-        return accounts.stream().map(UserResponse::of).toList();
+    public Page<UserResponse> list(UserListQuery query) {
+        Specification<UserAccount> filter = Specification.allOf(Filters.in(query.role(), "role"), Filters.equal(query.active(), "active"));
+        return users.findAll(filter, query.pageable()).map(UserResponse::of);
     }
 
     @Transactional(readOnly = true)

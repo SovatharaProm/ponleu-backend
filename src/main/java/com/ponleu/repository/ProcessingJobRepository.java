@@ -5,12 +5,12 @@ import com.ponleu.enums.JobStatus;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
-import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
-public interface ProcessingJobRepository extends JpaRepository<ProcessingJob, Long> {
+public interface ProcessingJobRepository extends JpaRepository<ProcessingJob, Long>, JpaSpecificationExecutor<ProcessingJob> {
 
     @Modifying
     @Query(nativeQuery = true, value = """
@@ -38,6 +38,4 @@ public interface ProcessingJobRepository extends JpaRepository<ProcessingJob, Lo
     List<Long> lockDueJobIds(OffsetDateTime now, Collection<String> types, int limit);
 
     List<ProcessingJob> findByStatusAndLockedUntilBefore(JobStatus status, OffsetDateTime cutoff);
-
-    List<ProcessingJob> findByStatusOrderByCreatedAtDesc(JobStatus status, Limit limit);
 }

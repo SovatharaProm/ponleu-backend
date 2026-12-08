@@ -47,8 +47,11 @@ class OfficerVisitTest extends IntegrationTest {
     @Test
     void completesAVisitAndSendsBothMinistriesTheirUpdatedRecords() {
         Long taskId = taskId("RET001");
+        assertThat(allowed(taskId, officerToken)).containsExactly("START", "EDIT_VISIT", "CLOSE", "HAND_BACK");
+        assertThat(allowed(taskId, rootToken)).containsExactly("ASSIGN");
         assertThat(post(taskId, "complete").code()).isEqualTo("INVALID_TRANSITION");
         assertThat(post(taskId, "start").data().path("status").asString()).isEqualTo("IN_PROGRESS");
+        assertThat(allowed(taskId, officerToken)).containsExactly("HOLD", "EDIT_VISIT", "CLOSE", "HAND_BACK");
 
         JsonNode visit = api().get(path(taskId, "visit"), officerToken).data();
         assertThat(visit.path("idpoorDataFound").asBoolean()).isTrue();
@@ -73,6 +76,7 @@ class OfficerVisitTest extends IntegrationTest {
                 .isEqualTo("INVALID_PHOTO");
         assertThat(api().postFile(path(taskId, "visit/photo"), officerToken, "file", "visit.jpg", "image/jpeg", JPEG).data().path("hasPhoto").asBoolean())
                 .isTrue();
+        assertThat(allowed(taskId, officerToken)).containsExactly("HOLD", "EDIT_VISIT", "COMPLETE", "CLOSE", "HAND_BACK");
         assertThat(post(taskId, "complete").code()).isEqualTo("TASK_COMPLETED");
         drainJobs();
 
@@ -81,6 +85,8 @@ class OfficerVisitTest extends IntegrationTest {
         assertThat(detail.path("outcome").asString()).isEqualTo("VISITED");
         assertThat(detail.path("submissions").toString()).contains("\"status\":\"SENT\"", "UPDATED_EXISTING HH001");
         assertThat(detail.path("visit").path("hasPhoto").asBoolean()).isTrue();
+        assertThat(detail.path("allowedActions").size()).isZero();
+        assertThat(allowed(taskId, rootToken)).isEmpty();
 
         assertThat(MINISTRIES.received()).hasSize(2);
         StubMinistries.Received labour = MINISTRIES.received().stream().filter(call -> call.path().contains("mlvt")).findFirst().orElseThrow();
@@ -96,7 +102,7 @@ class OfficerVisitTest extends IntegrationTest {
         assertThat(photo.contentType()).isEqualTo("image/jpeg");
         assertThat(api().getBytes(path(taskId, "visit/photo"), rootToken).status()).isEqualTo(403);
 
-        String logs = api().get("/api/v1/admin/exchange-logs", rootToken).data().toString();
+        String logs = api().get("/api/v1/exchange-logs", rootToken).data().toString();
         assertThat(logs).contains("\"direction\":\"OUTBOUND\"", "\"outcome\":\"SENT\"", "\"direction\":\"INBOUND\"", "\"outcome\":\"ACCEPTED\"",
                 "address.communeCode");
     }
@@ -111,19 +117,20 @@ class OfficerVisitTest extends IntegrationTest {
         post(taskId, "complete");
         drainJobs();
 
-        JsonNode failed = api().get("/api/v1/admin/submissions", rootToken).data();
+        JsonNode failed = api().get("/api/v1/submissions?filter[status]=FAILED", rootToken).data();
         assertThat(failed.size()).isEqualTo(2);
         assertThat(actions(taskId)).contains("RESULTS_FAILED");
+        assertThat(allowed(taskId, officerToken)).containsExactly("RESEND_SUBMISSION");
 
         MINISTRIES.failing(false);
-        assertThat(api().post(path(taskId, "submissions/" + failed.get(0).path("id").asLong() + "/resend"), officerToken, Map.of()).code())
+        assertThat(api().post("/api/v1/submissions/" + failed.get(0).path("id").asLong() + "/resend", officerToken, Map.of()).code())
                 .isEqualTo("SUBMISSION_QUEUED");
-        assertThat(api().post("/api/v1/admin/submissions/" + failed.get(1).path("id").asLong() + "/resend", rootToken, Map.of()).code())
+        assertThat(api().post("/api/v1/submissions/" + failed.get(1).path("id").asLong() + "/resend", rootToken, Map.of()).code())
                 .isEqualTo("SUBMISSION_QUEUED");
         drainJobs();
-        assertThat(api().get("/api/v1/admin/submissions", rootToken).data().size()).isZero();
+        assertThat(api().get("/api/v1/submissions?filter[status]=FAILED", rootToken).data().size()).isZero();
         assertThat(MINISTRIES.received()).hasSize(2);
-        assertThat(api().post("/api/v1/admin/submissions/" + failed.get(1).path("id").asLong() + "/resend", rootToken, Map.of()).code())
+        assertThat(api().post("/api/v1/submissions/" + failed.get(1).path("id").asLong() + "/resend", rootToken, Map.of()).code())
                 .isEqualTo("SUBMISSION_NOT_FAILED");
     }
 
@@ -134,9 +141,9 @@ class OfficerVisitTest extends IntegrationTest {
         JsonNode visit = api().get(path(noIdpoorData, "visit"), officerToken).data();
         assertThat(visit.path("idpoorDataFound").asBoolean()).isFalse();
         assertThat(visit.path("form").path("household").path("members").size()).isEqualTo(1);
-        assertThat(api().get(path(noIdpoorData, "visit/household?householdId=HH002"), officerToken).data().path("household").path("members").size())
+        assertThat(api().get(path(noIdpoorData, "households/HH002"), officerToken).data().path("household").path("members").size())
                 .isEqualTo(4);
-        assertThat(api().get(path(noIdpoorData, "visit/household?householdId=HH999"), officerToken).code()).isEqualTo("HOUSEHOLD_NOT_FOUND");
+        assertThat(api().get(path(noIdpoorData, "households/HH999"), officerToken).code()).isEqualTo("HOUSEHOLD_NOT_FOUND");
 
         assertThat(api().post(path(noIdpoorData, "close"), officerToken, Map.of("outcome", "VISITED", "remarks", "x")).code()).isEqualTo("VALIDATION_FAILED");
         assertThat(api().post(path(noIdpoorData, "close"), officerToken,
@@ -162,13 +169,15 @@ class OfficerVisitTest extends IntegrationTest {
 
     @Test
     void showsTheDashboardAndResetsPasswords() {
-        JsonNode dashboard = api().get("/api/v1/admin/dashboard", rootToken).data();
+        JsonNode dashboard = api().get("/api/v1/dashboard", rootToken).data();
         assertThat(dashboard.path("returneesReceived").asInt()).isEqualTo(20);
         assertThat(dashboard.path("householdsReceived").asInt()).isEqualTo(15);
         assertThat(dashboard.path("returneesWithoutTicket").asInt()).isEqualTo(4);
         assertThat(dashboard.path("ticketsByStatus").path("PENDING").asInt()).isEqualTo(15);
+        assertThat(api().get("/api/v1/dashboard", officerToken).status()).isEqualTo(403);
+        assertThat(api().get("/api/v1/exchange-logs", officerToken).status()).isEqualTo(403);
 
-        assertThat(api().patch("/api/v1/admin/users/" + officerId + "/password", rootToken, Map.of("password", "a-new-password-9")).code())
+        assertThat(api().put("/api/v1/users/" + officerId + "/password", rootToken, Map.of("password", "a-new-password-9")).code())
                 .isEqualTo("PASSWORD_RESET");
         assertThat(api().get("/api/v1/tasks", officerToken).status()).isEqualTo(401);
         assertThat(api().login(officerUsername, "a-new-password-9")).isNotBlank();
@@ -184,6 +193,10 @@ class OfficerVisitTest extends IntegrationTest {
 
     private List<String> actions(Long taskId) {
         return jdbc.sql("SELECT action FROM task_activities WHERE task_id = :taskId ORDER BY id").param("taskId", taskId).query(String.class).list();
+    }
+
+    private List<String> allowed(Long taskId, String token) {
+        return api().get("/api/v1/tasks/" + taskId, token).data().path("allowedActions").valueStream().map(JsonNode::asString).toList();
     }
 
     private ApiClient.Response post(Long taskId, String action) {

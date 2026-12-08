@@ -2,19 +2,15 @@ package com.ponleu.repository;
 
 import com.ponleu.entity.UserAccount;
 import com.ponleu.enums.Role;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-public interface UserRepository extends JpaRepository<UserAccount, Long> {
+public interface UserRepository extends JpaRepository<UserAccount, Long>, JpaSpecificationExecutor<UserAccount> {
 
     Optional<UserAccount> findByUsername(String username);
 
     boolean existsByUsername(String username);
 
     boolean existsByRole(Role role);
-
-    List<UserAccount> findAllByOrderByRoleAscUsernameAsc();
-
-    List<UserAccount> findByRoleOrderByUsernameAsc(Role role);
 }

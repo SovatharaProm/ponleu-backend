@@ -1,10 +1,8 @@
 package com.ponleu.repository;
 
 import com.ponleu.entity.Province;
-import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-public interface ProvinceRepository extends JpaRepository<Province, String> {
-
-    List<Province> findAllByOrderByCode();
+public interface ProvinceRepository extends JpaRepository<Province, String>, JpaSpecificationExecutor<Province> {
 }

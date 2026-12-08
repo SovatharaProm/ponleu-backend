@@ -10,7 +10,6 @@ import com.ponleu.dto.request.SkillEntry;
 import com.ponleu.dto.request.VisitForm;
 import com.ponleu.dto.response.FieldViolation;
 import com.ponleu.dto.response.HouseholdLookupResponse;
-import com.ponleu.dto.response.SubmissionSummary;
 import com.ponleu.dto.response.TaskListItem;
 import com.ponleu.dto.response.VisitResponse;
 import com.ponleu.entity.IdpoorHousehold;
@@ -229,11 +228,6 @@ public class TaskWorkService {
         activities.record(task, TaskActivityAction.VISIT_SUBMITTED, null, user.id());
         submissions.createFor(task, form);
         return TaskListItem.of(task, false);
-    }
-
-    public SubmissionSummary resend(CurrentUser user, Long taskId, Long submissionId) {
-        own(user, taskId);
-        return submissions.resend(submissionId, taskId);
     }
 
     private VisitForm prefill(Task task) {

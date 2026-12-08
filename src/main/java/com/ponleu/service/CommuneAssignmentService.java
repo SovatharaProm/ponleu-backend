@@ -1,5 +1,6 @@
 package com.ponleu.service;
 
+import com.ponleu.dto.request.AreaListQuery;
 import com.ponleu.dto.response.AssignedOfficer;
 import com.ponleu.dto.response.CommuneAssignmentResponse;
 import com.ponleu.dto.response.UserDetailResponse;
@@ -25,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,23 +54,22 @@ public class CommuneAssignmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<CommuneAssignmentResponse> overview(String districtCode) {
-        geography.requireDistrict(districtCode);
-        List<Commune> communes = geography.communesOfDistrict(districtCode);
+    public Page<CommuneAssignmentResponse> overview(AreaListQuery query) {
+        Page<Commune> page = geography.communesIn(query);
+        List<Commune> communes = page.getContent();
         List<String> codes = communes.stream().map(Commune::getCode).toList();
         List<OfficerCommune> assignments = officerCommunes.findInCommunes(codes);
         Set<Long> officerIds = assignments.stream().map(assignment -> assignment.getId().getOfficerId()).collect(Collectors.toSet());
         Map<Long, UserAccount> officers = users.findAllById(officerIds).stream().collect(Collectors.toMap(UserAccount::getId, Function.identity()));
         Map<Long, Long> openByOfficer = officerIds.isEmpty() ? Map.of() : counts(tasks.countOpenByOfficer(officerIds), row -> ((Number) row[0]).longValue());
         Map<String, Long> openByCommune = codes.isEmpty() ? Map.of() : counts(tasks.countOpenByCommune(codes), row -> (String) row[0]);
-        return communes.stream().map(commune -> new CommuneAssignmentResponse(commune.toArea(), openByCommune.getOrDefault(commune.getCode(), 0L),
+        return page.map(commune -> new CommuneAssignmentResponse(commune.toArea(), openByCommune.getOrDefault(commune.getCode(), 0L),
                 assignments.stream()
                         .filter(assignment -> assignment.getCommuneCode().equals(commune.getCode()))
                         .map(assignment -> officers.get(assignment.getId().getOfficerId()))
                         .sorted(Comparator.comparing(UserAccount::getUsername))
                         .map(officer -> AssignedOfficer.of(officer, openByOfficer.getOrDefault(officer.getId(), 0L)))
-                        .toList()))
-                .toList();
+                        .toList()));
     }
 
     @Transactional

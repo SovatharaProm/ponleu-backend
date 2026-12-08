@@ -6,7 +6,6 @@ import com.ponleu.dto.request.RemarksRequest;
 import com.ponleu.dto.request.VisitForm;
 import com.ponleu.dto.response.ApiResponse;
 import com.ponleu.dto.response.HouseholdLookupResponse;
-import com.ponleu.dto.response.SubmissionSummary;
 import com.ponleu.dto.response.TaskListItem;
 import com.ponleu.dto.response.VisitResponse;
 import com.ponleu.model.DocumentContent;
@@ -23,7 +22,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -89,14 +87,9 @@ public class TaskWorkController {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(photo.contentType())).cacheControl(CacheControl.noStore()).body(photo.content());
     }
 
-    @PostMapping("/submissions/{submissionId}/resend")
-    public ApiResponse<SubmissionSummary> resend(CurrentUser user, @PathVariable Long taskId, @PathVariable Long submissionId) {
-        return ApiResponse.ok("SUBMISSION_QUEUED", "Submission queued to be sent again", work.resend(user, taskId, submissionId));
-    }
-
-    @GetMapping("/visit/household")
+    @GetMapping("/households/{householdId}")
     public ApiResponse<HouseholdLookupResponse> household(CurrentUser user, @PathVariable Long taskId,
-                                                         @RequestParam @Pattern(regexp = "^[A-Za-z0-9._-]{1,64}$") String householdId) {
+                                                         @PathVariable @Pattern(regexp = "^[A-Za-z0-9._-]{1,64}$") String householdId) {
         return ApiResponse.ok(work.lookupHousehold(user, taskId, householdId));
     }
 }

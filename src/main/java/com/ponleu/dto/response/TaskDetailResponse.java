@@ -5,6 +5,7 @@ import com.ponleu.enums.HoldReason;
 import com.ponleu.enums.MatchResult;
 import com.ponleu.enums.Priority;
 import com.ponleu.enums.RuleCode;
+import com.ponleu.enums.TaskAction;
 import com.ponleu.enums.TaskOutcome;
 import com.ponleu.enums.TaskStatus;
 import com.ponleu.enums.TaskType;
@@ -20,6 +21,7 @@ public record TaskDetailResponse(
         TaskStatus status,
         HoldReason holdReason,
         TaskOutcome outcome,
+        List<TaskAction> allowedActions,
         RuleCode ruleCode,
         String reason,
         String recommendedAction,

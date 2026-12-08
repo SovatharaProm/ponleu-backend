@@ -15,8 +15,6 @@ public enum ErrorCode {
     ROLE_NOT_ALLOWED(HttpStatus.FORBIDDEN, "You cannot manage accounts with this role"),
     NOT_FOUND(HttpStatus.NOT_FOUND, "Resource not found"),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found"),
-    PROVINCE_NOT_FOUND(HttpStatus.NOT_FOUND, "Province not found"),
-    DISTRICT_NOT_FOUND(HttpStatus.NOT_FOUND, "District not found"),
     COMMUNE_NOT_FOUND(HttpStatus.NOT_FOUND, "Commune not found"),
     TASK_NOT_FOUND(HttpStatus.NOT_FOUND, "Task not found"),
     DOCUMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Document not found"),

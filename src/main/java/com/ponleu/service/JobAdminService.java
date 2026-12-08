@@ -1,14 +1,14 @@
 package com.ponleu.service;
 
+import com.ponleu.dto.request.JobListQuery;
 import com.ponleu.dto.response.JobResponse;
 import com.ponleu.enums.AuditAction;
 import com.ponleu.enums.AuditOutcome;
 import com.ponleu.enums.AuditResource;
-import com.ponleu.enums.JobStatus;
 import com.ponleu.exception.ApiException;
 import com.ponleu.exception.ErrorCode;
 import com.ponleu.security.CurrentUser;
-import java.util.List;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -24,8 +24,8 @@ public class JobAdminService {
         this.audit = audit;
     }
 
-    public List<JobResponse> list(JobStatus status, int limit) {
-        return jobs.byStatus(status, limit).stream().map(JobResponse::of).toList();
+    public Page<JobResponse> list(JobListQuery query) {
+        return jobs.list(query).map(JobResponse::of);
     }
 
     public JobResponse retry(CurrentUser actor, Long jobId) {

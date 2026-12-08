@@ -1,5 +1,6 @@
 package com.ponleu.service;
 
+import com.ponleu.dto.request.AreaListQuery;
 import com.ponleu.dto.response.Area;
 import com.ponleu.dto.response.CommuneLocation;
 import com.ponleu.entity.Commune;
@@ -7,16 +8,17 @@ import com.ponleu.entity.District;
 import com.ponleu.entity.Province;
 import com.ponleu.entity.Village;
 import com.ponleu.enums.VillageValidationStatus;
-import com.ponleu.exception.ApiException;
-import com.ponleu.exception.ErrorCode;
 import com.ponleu.repository.CommuneRepository;
 import com.ponleu.repository.DistrictRepository;
+import com.ponleu.repository.Filters;
 import com.ponleu.repository.ProvinceRepository;
 import com.ponleu.repository.VillageRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.data.domain.Page;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,30 +39,21 @@ public class GeographyService {
         this.villages = villages;
     }
 
-    public List<Area> provinces() {
-        return provinces.findAllByOrderByCode().stream().map(Province::toArea).toList();
+    public Page<Area> provinces(AreaListQuery query) {
+        return provinces.findAll(query.pageable()).map(Province::toArea);
     }
 
-    public List<Area> districts(String provinceCode) {
-        if (!provinces.existsById(provinceCode)) {
-            throw new ApiException(ErrorCode.PROVINCE_NOT_FOUND);
-        }
-        return districts.findByProvinceCodeOrderByCode(provinceCode).stream().map(District::toArea).toList();
+    public Page<Area> districts(AreaListQuery query) {
+        return districts.findAll(Filters.equal(query.provinceCode(), "province", "code"), query.pageable()).map(District::toArea);
     }
 
-    public List<Area> communes(String districtCode) {
-        requireDistrict(districtCode);
-        return communesOfDistrict(districtCode).stream().map(Commune::toArea).toList();
+    public Page<Area> communes(AreaListQuery query) {
+        return communesIn(query).map(Commune::toArea);
     }
 
-    public List<Commune> communesOfDistrict(String districtCode) {
-        return communes.findByDistrictCodeOrderByCode(districtCode);
-    }
-
-    public void requireDistrict(String districtCode) {
-        if (!districts.existsById(districtCode)) {
-            throw new ApiException(ErrorCode.DISTRICT_NOT_FOUND);
-        }
+    public Page<Commune> communesIn(AreaListQuery query) {
+        return communes.findAll(Specification.allOf(Filters.equal(query.districtCode(), "district", "code"),
+                Filters.equal(query.provinceCode(), "district", "province", "code")), query.pageable());
     }
 
     public Optional<Commune> commune(String communeCode) {

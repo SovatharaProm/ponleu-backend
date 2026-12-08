@@ -36,6 +36,10 @@ class TokenLifecycleTest extends IntegrationTest {
         return username;
     }
 
+    private static List<String> texts(JsonNode array) {
+        return array.valueStream().map(JsonNode::asString).toList();
+    }
+
     private Tokens login(String username) {
         return Tokens.of(api().tokens(username, PASSWORD));
     }
@@ -71,6 +75,9 @@ class TokenLifecycleTest extends IntegrationTest {
         assertThat(data.path("refresh_token_expires_in").asLong()).isEqualTo(Duration.ofHours(12).toSeconds());
         assertThat(data.path("refresh_token").asString()).hasSize(43);
         assertThat(me(data.path("access_token").asString())).isEqualTo(200);
+        assertThat(data.path("profile").path("user").path("role").asString()).isEqualTo("OFFICER");
+        assertThat(texts(data.path("profile").path("permissions"))).containsExactly("TASK_VIEW", "TASK_WORK", "PERSON_DATA_VIEW");
+        assertThat(data.path("profile")).isEqualTo(api().get("/api/v1/auth/me", data.path("access_token").asString()).data());
         assertThat(jdbc.sql("SELECT count(*) FROM refresh_tokens WHERE token_hash = :raw")
                 .param("raw", data.path("refresh_token").asString())
                 .query(Long.class)
@@ -87,6 +94,7 @@ class TokenLifecycleTest extends IntegrationTest {
         assertThat(response.code()).isEqualTo("TOKEN_REFRESHED");
         Tokens second = Tokens.of(response.data());
         assertThat(second.refresh()).isNotEqualTo(first.refresh());
+        assertThat(response.data().path("profile").path("user").path("username").asString()).isEqualTo(username);
         assertThat(me(second.access())).isEqualTo(200);
         assertThat(refresh(second.refresh()).status()).isEqualTo(200);
         assertThat(sessionState(username)).isEqualTo("ACTIVE");
@@ -209,11 +217,11 @@ class TokenLifecycleTest extends IntegrationTest {
         Long officerId = createOfficer(root, username, List.of());
         Tokens tokens = login(username);
 
-        assertThat(api().patch("/api/v1/admin/users/" + officerId + "/status", root, Map.of("active", false)).status()).isEqualTo(200);
+        assertThat(api().patch("/api/v1/users/" + officerId, root, Map.of("active", false)).status()).isEqualTo(200);
         assertThat(sessionState(username)).isEqualTo("USER_DEACTIVATED");
         assertThat(refresh(tokens.refresh()).code()).isEqualTo("INVALID_REFRESH_TOKEN");
 
-        assertThat(api().patch("/api/v1/admin/users/" + officerId + "/status", root, Map.of("active", true)).status()).isEqualTo(200);
+        assertThat(api().patch("/api/v1/users/" + officerId, root, Map.of("active", true)).status()).isEqualTo(200);
         assertThat(refresh(tokens.refresh()).code()).isEqualTo("INVALID_REFRESH_TOKEN");
         assertThat(me(tokens.access())).isEqualTo(401);
     }

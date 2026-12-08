@@ -5,6 +5,7 @@ import com.ponleu.dto.request.AssessmentPayload;
 import com.ponleu.dto.request.EquityCardPayload;
 import com.ponleu.dto.request.MemberPayload;
 import com.ponleu.dto.request.SkillEntry;
+import com.ponleu.dto.request.SubmissionListQuery;
 import com.ponleu.dto.request.VisitForm;
 import com.ponleu.dto.response.SubmissionSummary;
 import com.ponleu.entity.IdpoorHousehold;
@@ -15,6 +16,7 @@ import com.ponleu.entity.Task;
 import com.ponleu.enums.ExchangeDirection;
 import com.ponleu.enums.ExchangeOutcome;
 import com.ponleu.enums.JobType;
+import com.ponleu.enums.Permission;
 import com.ponleu.enums.SourceCode;
 import com.ponleu.enums.SubmissionStatus;
 import com.ponleu.enums.TaskActivityAction;
@@ -25,8 +27,10 @@ import com.ponleu.model.IdpoorUpdateRecord;
 import com.ponleu.model.MlvtUpdateRecord;
 import com.ponleu.model.OutboundCall;
 import com.ponleu.model.OutboundEnvelope;
+import com.ponleu.repository.Filters;
 import com.ponleu.repository.SubmissionRepository;
 import com.ponleu.repository.TaskRepository;
+import com.ponleu.security.CurrentUser;
 import com.ponleu.security.PersonalDataProtector;
 import com.ponleu.util.JsonFields;
 import java.time.Clock;
@@ -37,6 +41,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -127,10 +133,13 @@ public class SubmissionService {
     }
 
     @Transactional
-    public SubmissionSummary resend(Long submissionId, Long taskId) {
+    public SubmissionSummary resend(CurrentUser user, Long submissionId) {
         Submission submission = find(submissionId);
-        if (taskId != null && !submission.getTaskId().equals(taskId)) {
-            throw new ApiException(ErrorCode.SUBMISSION_NOT_FOUND);
+        if (!user.can(Permission.JOB_RETRY)) {
+            Task task = tasks.findById(submission.getTaskId()).orElseThrow(() -> new ApiException(ErrorCode.SUBMISSION_NOT_FOUND));
+            if (!user.can(Permission.TASK_WORK) || !user.id().equals(task.getAssignedOfficerId())) {
+                throw new ApiException(ErrorCode.SUBMISSION_NOT_FOUND);
+            }
         }
         if (submission.getStatus() != SubmissionStatus.FAILED) {
             throw new ApiException(ErrorCode.SUBMISSION_NOT_FAILED);
@@ -147,8 +156,10 @@ public class SubmissionService {
     }
 
     @Transactional(readOnly = true)
-    public List<SubmissionSummary> failed() {
-        return submissions.findByStatusOrderByIdDesc(SubmissionStatus.FAILED).stream().map(SubmissionSummary::of).toList();
+    public Page<SubmissionSummary> list(SubmissionListQuery query) {
+        Specification<Submission> filter = Specification.allOf(Filters.in(query.status(), "status"), Filters.in(query.ministry(), "target"),
+                Filters.equal(query.taskId(), "taskId"));
+        return submissions.findAll(filter, query.pageable()).map(SubmissionSummary::of);
     }
 
     private void save(Task task, SourceCode target, OutboundEnvelope<?> envelope) {

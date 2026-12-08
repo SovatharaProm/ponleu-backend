@@ -30,6 +30,10 @@ public final class ApiClient {
             return body.path("data");
         }
 
+        public JsonNode meta() {
+            return body.path("meta");
+        }
+
         public String code() {
             return body.path("code").asString();
         }
@@ -108,7 +112,7 @@ public final class ApiClient {
     }
 
     private HttpRequest.Builder request(String path, String token) {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path));
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path.replace("[", "%5B").replace("]", "%5D")));
         if (token != null) {
             builder.header("Authorization", "Bearer " + token);
         }

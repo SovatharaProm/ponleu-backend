@@ -71,11 +71,11 @@ public abstract class IntegrationTest {
     }
 
     protected Long createOfficer(String adminToken, String username, List<String> communeCodes) {
-        ApiClient.Response created = api().post("/api/v1/admin/users", adminToken,
+        ApiClient.Response created = api().post("/api/v1/users", adminToken,
                 Map.of("username", username, "fullName", "Officer " + username, "password", OFFICER_PASSWORD, "role", "OFFICER"));
         Long officerId = created.data().path("id").asLong();
         if (!communeCodes.isEmpty()) {
-            api().put("/api/v1/admin/users/" + officerId + "/communes", adminToken, Map.of("communeCodes", communeCodes));
+            api().put("/api/v1/users/" + officerId + "/communes", adminToken, Map.of("communeCodes", communeCodes));
         }
         return officerId;
     }

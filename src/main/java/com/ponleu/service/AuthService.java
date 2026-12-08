@@ -83,7 +83,10 @@ public class AuthService {
     }
 
     public UserDetailResponse profile(CurrentUser current) {
-        UserAccount user = users.findById(current.id()).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED));
+        return profile(users.findById(current.id()).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED)));
+    }
+
+    private UserDetailResponse profile(UserAccount user) {
         List<CommuneLocation> communes = user.getRole() == Role.OFFICER ? officerScope.communes(user.getId()) : List.of();
         return UserDetailResponse.of(user, communes);
     }
@@ -92,7 +95,7 @@ public class AuthService {
         TokenService.AccessToken accessToken = accessTokens.issueAccessToken(user, sessionId, sessionEndsAt.toInstant());
         Instant now = clock.instant();
         return new TokenResponse(BEARER, accessToken.value(), secondsUntil(accessToken.expiresAt(), now),
-                refreshToken, secondsUntil(sessionEndsAt.toInstant(), now));
+                refreshToken, secondsUntil(sessionEndsAt.toInstant(), now), profile(user));
     }
 
     private static long secondsUntil(Instant end, Instant now) {

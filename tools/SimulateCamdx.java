@@ -98,7 +98,7 @@ public class SimulateCamdx {
         System.out.println("1. Demo officers and their communes");
         Map<String, Long> officerIds = officers(officerPassword);
         for (DemoOfficer officer : OFFICERS) {
-            Reply assigned = send("PUT", "/admin/users/" + officerIds.get(officer.username()) + "/communes",
+            Reply assigned = send("PUT", "/users/" + officerIds.get(officer.username()) + "/communes",
                     Map.of("communeCodes", List.of(officer.communeCode())));
             System.out.printf("   %-18s commune %s  %s%n", officer.username(), officer.communeCode(), assigned.code());
         }
@@ -129,13 +129,13 @@ public class SimulateCamdx {
 
     private Map<String, Long> officers(String password) throws Exception {
         Map<String, Long> ids = new LinkedHashMap<>();
-        for (Object user : (List<?>) send("GET", "/admin/users?role=OFFICER", null).data()) {
+        for (Object user : (List<?>) send("GET", "/users?filter[role]=OFFICER&per_page=100", null).data()) {
             Map<?, ?> account = (Map<?, ?>) user;
             ids.put((String) account.get("username"), ((Number) account.get("id")).longValue());
         }
         for (DemoOfficer officer : OFFICERS) {
             if (!ids.containsKey(officer.username())) {
-                Reply created = send("POST", "/admin/users", Map.of("username", officer.username(), "fullName", officer.fullName(),
+                Reply created = send("POST", "/users", Map.of("username", officer.username(), "fullName", officer.fullName(),
                         "password", password, "role", "OFFICER"));
                 if (created.status() != 201) {
                     throw new IllegalStateException("Could not create " + officer.username() + ": " + created.code());
@@ -163,8 +163,8 @@ public class SimulateCamdx {
     private void waitForJobs() throws Exception {
         Instant deadline = Instant.now().plus(JOB_WAIT);
         while (Instant.now().isBefore(deadline)) {
-            boolean queued = !((List<?>) send("GET", "/admin/jobs?status=QUEUED&limit=1", null).data()).isEmpty();
-            boolean running = !((List<?>) send("GET", "/admin/jobs?status=RUNNING&limit=1", null).data()).isEmpty();
+            boolean queued = !((List<?>) send("GET", "/jobs?filter[status]=QUEUED&per_page=1", null).data()).isEmpty();
+            boolean running = !((List<?>) send("GET", "/jobs?filter[status]=RUNNING&per_page=1", null).data()).isEmpty();
             if (!queued && !running) {
                 return;
             }
@@ -174,10 +174,10 @@ public class SimulateCamdx {
     }
 
     private void printTasks() throws Exception {
-        Map<?, ?> page = (Map<?, ?>) send("GET", "/tasks?size=100", null).data();
+        Reply page = send("GET", "/tasks?per_page=100", null);
         System.out.printf("   %-12s %-7s %-19s %-7s %-15s %-7s %s%n", "Task", "Record", "Type", "Prio", "Match", "Commune", "Officer / waiting for admin");
         Map<String, Integer> perOfficer = new TreeMap<>();
-        for (Object item : (List<?>) page.get("items")) {
+        for (Object item : (List<?>) page.data()) {
             Map<?, ?> task = (Map<?, ?>) item;
             Map<?, ?> location = (Map<?, ?>) task.get("location");
             Map<?, ?> officer = (Map<?, ?>) task.get("assignedOfficer");
@@ -190,11 +190,11 @@ public class SimulateCamdx {
                     ((Map<?, ?>) task.get("representative")).get("mlvtRecordId"), task.get("type"), task.get("priority"),
                     task.get("matchResult"), commune, assignee);
         }
-        System.out.println("   " + page.get("totalItems") + " tasks. Open tasks per officer: " + perOfficer);
+        System.out.println("   " + ((Map<?, ?>) page.body().get("meta")).get("total") + " tasks. Open tasks per officer: " + perOfficer);
     }
 
     private Reply send(String method, String path, Object body) throws Exception {
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + path));
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + path.replace("[", "%5B").replace("]", "%5D")));
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }

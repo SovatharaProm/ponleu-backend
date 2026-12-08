@@ -8,9 +8,9 @@ import com.ponleu.dto.response.EquityCardResponse;
 import com.ponleu.dto.response.HouseholdResponse;
 import com.ponleu.dto.response.MemberResponse;
 import com.ponleu.dto.response.OfficerSummary;
-import com.ponleu.dto.response.PageResponse;
 import com.ponleu.dto.response.PersonResponse;
 import com.ponleu.dto.response.ReturnResponse;
+import com.ponleu.dto.response.SubmissionSummary;
 import com.ponleu.dto.response.TaskDetailResponse;
 import com.ponleu.dto.response.TaskListItem;
 import com.ponleu.dto.response.TaskLocation;
@@ -24,12 +24,14 @@ import com.ponleu.entity.MlvtReturnee;
 import com.ponleu.entity.PersonDocument;
 import com.ponleu.entity.Task;
 import com.ponleu.entity.TaskActivity;
+import com.ponleu.entity.TaskVisit;
 import com.ponleu.entity.UserAccount;
 import com.ponleu.enums.AuditAction;
 import com.ponleu.enums.AuditOutcome;
 import com.ponleu.enums.AuditResource;
 import com.ponleu.enums.DocumentType;
 import com.ponleu.enums.Permission;
+import com.ponleu.enums.SubmissionStatus;
 import com.ponleu.enums.TaskStatus;
 import com.ponleu.exception.ApiException;
 import com.ponleu.exception.ErrorCode;
@@ -44,6 +46,7 @@ import com.ponleu.repository.UserRepository;
 import com.ponleu.rule.HouseholdProfile;
 import com.ponleu.security.CurrentUser;
 import com.ponleu.security.PersonalDataProtector;
+import com.ponleu.security.TaskActionPolicy;
 import com.ponleu.util.Masking;
 import com.ponleu.util.Watermark;
 import java.time.Clock;
@@ -56,8 +59,6 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,7 +67,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class TaskQueryService {
 
-    private static final Sort ORDER = Sort.by(Sort.Order.desc("priorityRank"), Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
     private static final DateTimeFormatter WATERMARK_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final TaskRepository tasks;
@@ -80,12 +80,13 @@ public class TaskQueryService {
     private final MatchingService matching;
     private final TaskVisitRepository visits;
     private final SubmissionService submissions;
+    private final TaskActionPolicy actionPolicy;
     private final Clock clock;
 
     public TaskQueryService(TaskRepository tasks, MlvtReturneeRepository returnees, PersonDocumentRepository documents,
                             TaskActivityRepository activities, UserRepository users, OfficerScopeService officerScope,
                             PersonalDataProtector protector, AccessAuditLog audit, MatchingService matching,
-                            TaskVisitRepository visits, SubmissionService submissions, Clock clock) {
+                            TaskVisitRepository visits, SubmissionService submissions, TaskActionPolicy actionPolicy, Clock clock) {
         this.tasks = tasks;
         this.returnees = returnees;
         this.documents = documents;
@@ -97,15 +98,14 @@ public class TaskQueryService {
         this.matching = matching;
         this.visits = visits;
         this.submissions = submissions;
+        this.actionPolicy = actionPolicy;
         this.clock = clock;
     }
 
-    public PageResponse<TaskListItem> list(CurrentUser user, TaskListQuery query) {
+    public Page<TaskListItem> list(CurrentUser user, TaskListQuery query) {
         Specification<Task> specification = scope(user).and(TaskSpecifications.matching(query, user.id()));
-        Page<Task> page = tasks.findAll(specification, PageRequest.of(query.pageOrDefault(), query.sizeOrDefault(), ORDER));
         boolean masked = !user.can(Permission.PERSON_DATA_VIEW);
-        return new PageResponse<>(page.getContent().stream().map(task -> TaskListItem.of(task, masked)).toList(),
-                page.getNumber(), page.getSize(), page.getTotalElements());
+        return tasks.findAll(specification, query.pageable()).map(task -> TaskListItem.of(task, masked));
     }
 
     public TaskSummaryResponse summary(CurrentUser user) {
@@ -126,8 +126,12 @@ public class TaskQueryService {
         if (!masked) {
             audit.record(user.id(), AuditAction.VIEW, AuditResource.TASK, taskId.toString(), task.getCommuneCode(), AuditOutcome.ALLOWED);
         }
+        TaskVisit visit = visits.findByTaskId(taskId).orElse(null);
+        List<SubmissionSummary> sent = submissions.forTask(taskId);
+        boolean visitReady = visit != null && visit.hasPhoto();
+        boolean sendFailed = sent.stream().anyMatch(submission -> submission.status() == SubmissionStatus.FAILED);
         return new TaskDetailResponse(task.getId(), task.getTaskNumber(), task.getType(), task.getPriority(), task.getStatus(),
-                task.getHoldReason(), task.getOutcome(), task.getRuleCode(), task.getReason(), task.getRecommendedAction(), task.getMatchResult(),
+                task.getHoldReason(), task.getOutcome(), actionPolicy.allowed(user, task, visitReady, sendFailed), task.getRuleCode(), task.getReason(), task.getRecommendedAction(), task.getMatchResult(),
                 task.getDifferingFields(), matching.evidence(representative, task.getHousehold()), masked, person(representative, masked, today),
                 ReturnResponse.of(representative),
                 location(task, representative, masked), household(task.getHousehold(), representative, masked, today),
@@ -135,8 +139,8 @@ public class TaskQueryService {
                 OfficerSummary.ofNullable(task.getAssignedOfficer()), task.getUnassignedReason(),
                 task.getPreviousTask() == null ? null : task.getPreviousTask().getTaskNumber(),
                 task.getCreatedAt(), task.getUpdatedAt(), task.getFinishedAt(),
-                visits.findByTaskId(taskId).map(visit -> new VisitSummary(visit.getSavedAt(), visit.getSubmittedAt(), visit.hasPhoto())).orElse(null),
-                submissions.forTask(taskId), activities(taskId));
+                visit == null ? null : new VisitSummary(visit.getSavedAt(), visit.getSubmittedAt(), visit.hasPhoto()),
+                sent, activities(taskId));
     }
 
     public DocumentContent document(CurrentUser user, Long taskId, DocumentType type) {

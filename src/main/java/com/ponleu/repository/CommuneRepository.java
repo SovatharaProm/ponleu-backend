@@ -4,11 +4,10 @@ import com.ponleu.entity.Commune;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
-public interface CommuneRepository extends JpaRepository<Commune, String> {
-
-    List<Commune> findByDistrictCodeOrderByCode(String districtCode);
+public interface CommuneRepository extends JpaRepository<Commune, String>, JpaSpecificationExecutor<Commune> {
 
     @Query("select c.code from Commune c where c.code in :codes")
     List<String> findExistingCodes(Collection<String> codes);
