@@ -1,5 +1,9 @@
 package com.ponleu.job;
 
+import com.ponleu.entity.ProcessingJob;
+import com.ponleu.enums.JobType;
+import com.ponleu.model.FailureContext;
+
 public interface JobHandler {
 
     JobType type();

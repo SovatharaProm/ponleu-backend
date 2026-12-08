@@ -1,0 +1,77 @@
+package com.ponleu.repository;
+
+import com.ponleu.entity.Task;
+import com.ponleu.enums.UnassignedReason;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+
+public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificationExecutor<Task> {
+
+    @Override
+    @EntityGraph(attributePaths = {"representative", "assignedOfficer", "commune.district.province"})
+    Page<Task> findAll(Specification<Task> specification, Pageable pageable);
+
+    @Query("""
+            select t from Task t join TaskReturnee tr on tr.id.taskId = t.id
+            where tr.id.returneeId = :returneeId and t.status <> com.ponleu.enums.TaskStatus.COMPLETED
+            """)
+    Optional<Task> findOpenLinkedTo(Long returneeId);
+
+    @Query("""
+            select t from Task t join TaskReturnee tr on tr.id.taskId = t.id
+            where tr.id.returneeId = :returneeId
+            order by t.createdAt desc, t.id desc
+            limit 1
+            """)
+    Optional<Task> findLatestLinkedTo(Long returneeId);
+
+    @Query("select t from Task t where t.household.id = :householdId and t.status <> com.ponleu.enums.TaskStatus.COMPLETED")
+    Optional<Task> findOpenForHousehold(Long householdId);
+
+    @Query("""
+            select t from Task t
+            where t.status <> com.ponleu.enums.TaskStatus.COMPLETED and t.assignedOfficer is null
+            and t.unassignedReason = :reason and t.commune.code in :communeCodes
+            order by t.priorityRank desc, t.createdAt, t.id
+            """)
+    List<Task> findWaiting(UnassignedReason reason, Collection<String> communeCodes);
+
+    @Query("""
+            select t from Task t
+            where t.status <> com.ponleu.enums.TaskStatus.COMPLETED and t.assignedOfficer.id = :officerId
+            and (:communeCode is null or t.commune.code = :communeCode)
+            order by t.priorityRank desc, t.createdAt, t.id
+            """)
+    List<Task> findOpenAssignedTo(Long officerId, String communeCode);
+
+    @Query(nativeQuery = true, value = """
+            SELECT oc.officer_id FROM officer_communes oc
+            JOIN users u ON u.id = oc.officer_id AND u.is_active
+            WHERE oc.commune_code = :communeCode AND oc.officer_id <> :excludedOfficerId
+            ORDER BY (SELECT count(*) FROM tasks t WHERE t.assigned_officer_id = oc.officer_id AND t.status <> 'COMPLETED'), oc.officer_id
+            LIMIT 1
+            """)
+    Optional<Long> findLeastLoadedOfficer(String communeCode, long excludedOfficerId);
+
+    @Query(nativeQuery = true, value = """
+            SELECT t.commune_code, count(*) FROM tasks t
+            WHERE t.status <> 'COMPLETED' AND t.commune_code IN (:communeCodes)
+            GROUP BY t.commune_code
+            """)
+    List<Object[]> countOpenByCommune(Collection<String> communeCodes);
+
+    @Query(nativeQuery = true, value = """
+            SELECT t.assigned_officer_id, count(*) FROM tasks t
+            WHERE t.status <> 'COMPLETED' AND t.assigned_officer_id IN (:officerIds)
+            GROUP BY t.assigned_officer_id
+            """)
+    List<Object[]> countOpenByOfficer(Collection<Long> officerIds);
+}

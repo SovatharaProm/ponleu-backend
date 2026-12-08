@@ -8,7 +8,7 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
   flyway:
-    locations: ${FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/dataset}
+    locations: classpath:db/migration,classpath:db/seed
   jpa:
     open-in-view: false
     hibernate:
@@ -25,8 +25,8 @@ ponleu:
     zone: Asia/Phnom_Penh
   security:
     jwt-secret: ${JWT_SECRET}
-    access-token-ttl: ${ACCESS_TOKEN_TTL:PT1H}
-    refresh-token-ttl: ${REFRESH_TOKEN_TTL:P7D}
+    access-token-ttl: PT1H
+    refresh-token-ttl: PT12H
     refresh-reuse-grace: PT30S
     refresh-token-purge-interval: PT6H
   bootstrap:
@@ -34,22 +34,11 @@ ponleu:
     super-admin-password: ${BOOTSTRAP_SUPER_ADMIN_PASSWORD:}
     super-admin-full-name: ${BOOTSTRAP_SUPER_ADMIN_FULL_NAME:}
   camdx:
-    base-url: ${CAMDX_BASE_URL}
-    client-id: ${CAMDX_CLIENT_ID}
-    api-key: ${CAMDX_API_KEY}
     push-secret: ${CAMDX_PUSH_SECRET}
     push-max-clock-skew: PT5M
-    connect-timeout: PT5S
-    read-timeout: PT20S
-    mlvt-returnees-path: ${CAMDX_MLVT_RETURNEES_PATH:/camdx/v1/mlvt/returnees}
-    idpoor-status-path: ${CAMDX_IDPOOR_STATUS_PATH:/camdx/v1/idpoor/households/status}
-    page-size: 100
-    initial-sync-window: ${CAMDX_INITIAL_SYNC_WINDOW:P730D}
-  sources:
-    mode: ${SOURCE_MODE:DATASET}
-  sync:
-    enabled: ${SYNC_ENABLED:true}
-    scheduler-interval: PT1M
+    max-records-per-push: 500
+  personal-data:
+    secret: ${PERSONAL_DATA_SECRET}
   jobs:
     enabled: ${JOBS_ENABLED:true}
     poll-interval: PT2S

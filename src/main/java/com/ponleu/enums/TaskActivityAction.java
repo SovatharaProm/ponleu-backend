@@ -1,0 +1,18 @@
+package com.ponleu.enums;
+
+public enum TaskActivityAction {
+    CREATED,
+    ASSIGNED,
+    UNASSIGNED,
+    STATUS_CHANGED,
+    COMMENTED,
+    DATA_UPDATED,
+    RECEIVED_AGAIN,
+    RECORD_LINKED,
+    MATCH_UPDATED,
+    TRANSFERRED,
+    ASSESSMENT_SAVED,
+    VISIT_PHOTO_UPLOADED,
+    VISIT_SHEET_DOWNLOADED,
+    RESULTS_SENT
+}

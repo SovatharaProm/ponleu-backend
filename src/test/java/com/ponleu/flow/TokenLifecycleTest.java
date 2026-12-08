@@ -2,7 +2,7 @@ package com.ponleu.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ponleu.identity.SessionService;
+import com.ponleu.service.SessionService;
 import com.ponleu.support.ApiClient;
 import com.ponleu.support.IntegrationTest;
 import java.time.Duration;
@@ -17,7 +17,7 @@ class TokenLifecycleTest extends IntegrationTest {
 
     private static final String PASSWORD = "officer-password";
     private static final String SESSIONS_OF_USER = """
-            SELECT s.session_id FROM auth_sessions s JOIN users u ON u.user_id = s.user_id WHERE u.username = :username
+            SELECT s.id FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE u.username = :username
             """;
 
     @Autowired
@@ -49,19 +49,26 @@ class TokenLifecycleTest extends IntegrationTest {
     }
 
     private String sessionState(String username) {
-        return jdbc.sql("SELECT COALESCE(revoke_reason, 'ACTIVE') FROM auth_sessions WHERE session_id IN (" + SESSIONS_OF_USER + ")")
+        return jdbc.sql("SELECT COALESCE(revoke_reason, 'ACTIVE') FROM auth_sessions WHERE id IN (" + SESSIONS_OF_USER + ")")
                 .param("username", username)
                 .query(String.class)
                 .single();
     }
 
+    private void shiftLoginBack(String username, String interval) {
+        jdbc.sql("UPDATE auth_sessions SET created_at = created_at - CAST(:shift AS interval) WHERE id IN (" + SESSIONS_OF_USER + ")")
+                .param("shift", interval)
+                .param("username", username)
+                .update();
+    }
+
     @Test
-    void loginReturnsABearerAccessTokenForOneHourAndARefreshToken() {
+    void loginReturnsABearerAccessTokenForOneHourAndARefreshTokenForTwelveHours() {
         JsonNode data = api().tokens(officer(), PASSWORD);
 
         assertThat(data.path("token_type").asString()).isEqualTo("Bearer");
         assertThat(data.path("expires_in").asLong()).isEqualTo(Duration.ofHours(1).toSeconds());
-        assertThat(data.path("refresh_token_expires_in").asLong()).isEqualTo(Duration.ofDays(7).toSeconds());
+        assertThat(data.path("refresh_token_expires_in").asLong()).isEqualTo(Duration.ofHours(12).toSeconds());
         assertThat(data.path("refresh_token").asString()).hasSize(43);
         assertThat(me(data.path("access_token").asString())).isEqualTo(200);
         assertThat(jdbc.sql("SELECT count(*) FROM refresh_tokens WHERE token_hash = :raw")
@@ -83,6 +90,35 @@ class TokenLifecycleTest extends IntegrationTest {
         assertThat(me(second.access())).isEqualTo(200);
         assertThat(refresh(second.refresh()).status()).isEqualTo(200);
         assertThat(sessionState(username)).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void refreshingNeverMovesTheSessionEndPastTwelveHoursAfterLogin() {
+        String username = officer();
+        Tokens tokens = login(username);
+        shiftLoginBack(username, "11 hours 30 minutes");
+
+        JsonNode data = refresh(tokens.refresh()).data();
+
+        long thirtyMinutes = Duration.ofMinutes(30).toSeconds();
+        assertThat(data.path("refresh_token_expires_in").asLong()).isBetween(thirtyMinutes - 60, thirtyMinutes);
+        assertThat(data.path("expires_in").asLong()).isEqualTo(data.path("refresh_token_expires_in").asLong());
+        assertThat(me(data.path("access_token").asString())).isEqualTo(200);
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM refresh_tokens t JOIN auth_sessions s ON s.id = t.auth_session_id
+                WHERE t.used_at IS NULL AND t.expires_at = s.created_at + interval '12 hours' AND s.id IN (""" + SESSIONS_OF_USER + ")")
+                .param("username", username)
+                .query(Long.class)
+                .single()).isEqualTo(1);
+    }
+
+    @Test
+    void aSessionOlderThanTwelveHoursCannotBeRefreshed() {
+        String username = officer();
+        Tokens tokens = login(username);
+        shiftLoginBack(username, "12 hours 1 minute");
+
+        assertThat(refresh(tokens.refresh()).code()).isEqualTo("INVALID_REFRESH_TOKEN");
     }
 
     @Test
@@ -116,7 +152,7 @@ class TokenLifecycleTest extends IntegrationTest {
         Tokens current = Tokens.of(refresh(stolen.refresh()).data());
         jdbc.sql("""
                 UPDATE refresh_tokens SET issued_at = issued_at - interval '1 hour', used_at = used_at - interval '1 hour'
-                WHERE used_at IS NOT NULL AND session_id IN (""" + SESSIONS_OF_USER + ")")
+                WHERE used_at IS NOT NULL AND auth_session_id IN (""" + SESSIONS_OF_USER + ")")
                 .param("username", username)
                 .update();
 
@@ -127,7 +163,7 @@ class TokenLifecycleTest extends IntegrationTest {
         assertThat(me(current.access())).isEqualTo(401);
         assertThat(refresh(current.refresh()).code()).isEqualTo("INVALID_REFRESH_TOKEN");
         assertThat(jdbc.sql("""
-                SELECT count(*) FROM access_audit_logs a JOIN users u ON u.user_id = a.user_id
+                SELECT count(*) FROM access_audit_logs a JOIN users u ON u.id = a.user_id
                 WHERE u.username = :username AND a.action = 'REFRESH' AND a.outcome = 'DENIED'
                 """)
                 .param("username", username)
@@ -139,14 +175,14 @@ class TokenLifecycleTest extends IntegrationTest {
     void expiredRefreshTokensAreRejectedAndPurged() {
         String username = officer();
         Tokens tokens = login(username);
-        jdbc.sql("UPDATE refresh_tokens SET issued_at = now() - interval '8 days', expires_at = now() - interval '1 day' WHERE session_id IN ("
+        jdbc.sql("UPDATE refresh_tokens SET issued_at = now() - interval '8 days', expires_at = now() - interval '1 day' WHERE auth_session_id IN ("
                         + SESSIONS_OF_USER + ")")
                 .param("username", username)
                 .update();
 
         assertThat(refresh(tokens.refresh()).code()).isEqualTo("INVALID_REFRESH_TOKEN");
         assertThat(sessions.purgeExpiredRefreshTokens()).isPositive();
-        assertThat(jdbc.sql("SELECT count(*) FROM refresh_tokens WHERE session_id IN (" + SESSIONS_OF_USER + ")")
+        assertThat(jdbc.sql("SELECT count(*) FROM refresh_tokens WHERE auth_session_id IN (" + SESSIONS_OF_USER + ")")
                 .param("username", username)
                 .query(Long.class)
                 .single()).isZero();

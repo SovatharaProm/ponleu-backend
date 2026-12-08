@@ -2,8 +2,8 @@ package com.ponleu.unit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ponleu.job.JobProperties;
-import com.ponleu.job.RetryPolicy;
+import com.ponleu.config.JobProperties;
+import com.ponleu.service.RetryPolicy;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;

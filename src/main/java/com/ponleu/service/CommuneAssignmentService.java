@@ -1,0 +1,131 @@
+package com.ponleu.service;
+
+import com.ponleu.dto.response.AssignedOfficer;
+import com.ponleu.dto.response.CommuneAssignmentResponse;
+import com.ponleu.dto.response.UserDetailResponse;
+import com.ponleu.entity.Commune;
+import com.ponleu.entity.OfficerCommune;
+import com.ponleu.entity.OfficerCommuneId;
+import com.ponleu.entity.UserAccount;
+import com.ponleu.enums.AuditAction;
+import com.ponleu.enums.AuditOutcome;
+import com.ponleu.enums.AuditResource;
+import com.ponleu.exception.ApiException;
+import com.ponleu.exception.ErrorCode;
+import com.ponleu.repository.OfficerCommuneRepository;
+import com.ponleu.repository.TaskRepository;
+import com.ponleu.repository.UserRepository;
+import com.ponleu.security.CurrentUser;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class CommuneAssignmentService {
+
+    private final OfficerCommuneRepository officerCommunes;
+    private final TaskRepository tasks;
+    private final UserRepository users;
+    private final UserAdminService userAdmin;
+    private final GeographyService geography;
+    private final TaskAssignmentService taskAssignment;
+    private final AccessAuditLog audit;
+
+    public CommuneAssignmentService(OfficerCommuneRepository officerCommunes, TaskRepository tasks, UserRepository users,
+                                    UserAdminService userAdmin, GeographyService geography, TaskAssignmentService taskAssignment,
+                                    AccessAuditLog audit) {
+        this.officerCommunes = officerCommunes;
+        this.tasks = tasks;
+        this.users = users;
+        this.userAdmin = userAdmin;
+        this.geography = geography;
+        this.taskAssignment = taskAssignment;
+        this.audit = audit;
+    }
+
+    @Transactional(readOnly = true)
+    public List<CommuneAssignmentResponse> overview(String districtCode) {
+        geography.requireDistrict(districtCode);
+        List<Commune> communes = geography.communesOfDistrict(districtCode);
+        List<String> codes = communes.stream().map(Commune::getCode).toList();
+        List<OfficerCommune> assignments = officerCommunes.findInCommunes(codes);
+        Set<Long> officerIds = assignments.stream().map(assignment -> assignment.getId().getOfficerId()).collect(Collectors.toSet());
+        Map<Long, UserAccount> officers = users.findAllById(officerIds).stream().collect(Collectors.toMap(UserAccount::getId, Function.identity()));
+        Map<Long, Long> openByOfficer = officerIds.isEmpty() ? Map.of() : counts(tasks.countOpenByOfficer(officerIds), row -> ((Number) row[0]).longValue());
+        Map<String, Long> openByCommune = codes.isEmpty() ? Map.of() : counts(tasks.countOpenByCommune(codes), row -> (String) row[0]);
+        return communes.stream().map(commune -> new CommuneAssignmentResponse(commune.toArea(), openByCommune.getOrDefault(commune.getCode(), 0L),
+                assignments.stream()
+                        .filter(assignment -> assignment.getCommuneCode().equals(commune.getCode()))
+                        .map(assignment -> officers.get(assignment.getId().getOfficerId()))
+                        .sorted(Comparator.comparing(UserAccount::getUsername))
+                        .map(officer -> AssignedOfficer.of(officer, openByOfficer.getOrDefault(officer.getId(), 0L)))
+                        .toList()))
+                .toList();
+    }
+
+    @Transactional
+    public UserDetailResponse replace(CurrentUser actor, Long officerId, Collection<String> communeCodes) {
+        UserAccount officer = userAdmin.manageableOfficer(actor, officerId, AuditAction.ASSIGN);
+        Set<String> wanted = existing(communeCodes);
+        Set<String> current = new HashSet<>(officerCommunes.findCommuneCodes(officerId));
+        current.stream().filter(code -> !wanted.contains(code)).sorted().forEach(code -> revokeOne(actor, officer, code));
+        add(actor, officer, wanted.stream().filter(code -> !current.contains(code)).toList());
+        return userAdmin.detail(officerId);
+    }
+
+    @Transactional
+    public UserDetailResponse add(CurrentUser actor, Long officerId, Collection<String> communeCodes) {
+        UserAccount officer = userAdmin.manageableOfficer(actor, officerId, AuditAction.ASSIGN);
+        Set<String> current = new HashSet<>(officerCommunes.findCommuneCodes(officerId));
+        add(actor, officer, existing(communeCodes).stream().filter(code -> !current.contains(code)).toList());
+        return userAdmin.detail(officerId);
+    }
+
+    @Transactional
+    public UserDetailResponse revoke(CurrentUser actor, Long officerId, String communeCode) {
+        UserAccount officer = userAdmin.manageableOfficer(actor, officerId, AuditAction.REVOKE);
+        if (!officerCommunes.existsByIdOfficerIdAndIdCommuneCode(officerId, communeCode)) {
+            throw new ApiException(ErrorCode.COMMUNE_NOT_FOUND);
+        }
+        revokeOne(actor, officer, communeCode);
+        return userAdmin.detail(officerId);
+    }
+
+    private void add(CurrentUser actor, UserAccount officer, List<String> communeCodes) {
+        if (communeCodes.isEmpty()) {
+            return;
+        }
+        communeCodes.forEach(code -> officerCommunes.save(new OfficerCommune(officer.getId(), code, actor.id())));
+        officerCommunes.flush();
+        communeCodes.forEach(code -> audit.record(actor.id(), AuditAction.ASSIGN, AuditResource.COMMUNE_ASSIGNMENT, officer.getId().toString(),
+                code, AuditOutcome.ALLOWED));
+        taskAssignment.assignWaiting(communeCodes, actor.id());
+    }
+
+    private void revokeOne(CurrentUser actor, UserAccount officer, String communeCode) {
+        taskAssignment.releaseOfficer(officer.getId(), communeCode, actor.id());
+        officerCommunes.deleteById(new OfficerCommuneId(officer.getId(), communeCode));
+        officerCommunes.flush();
+        audit.record(actor.id(), AuditAction.REVOKE, AuditResource.COMMUNE_ASSIGNMENT, officer.getId().toString(), communeCode, AuditOutcome.ALLOWED);
+    }
+
+    private Set<String> existing(Collection<String> communeCodes) {
+        Set<String> requested = new LinkedHashSet<>(communeCodes);
+        if (!geography.existingCommunes(requested).containsAll(requested)) {
+            throw new ApiException(ErrorCode.COMMUNE_NOT_FOUND);
+        }
+        return requested;
+    }
+
+    private static <K> Map<K, Long> counts(List<Object[]> rows, Function<Object[], K> key) {
+        return rows.stream().collect(Collectors.toMap(key, row -> ((Number) row[1]).longValue()));
+    }
+}

@@ -1,10 +1,12 @@
 package com.ponleu.support;
 
-import com.ponleu.integration.PushSignatureVerifier;
-import com.ponleu.job.JobRunner;
+import com.ponleu.scheduler.JobRunner;
+import com.ponleu.security.PushSignatureVerifier;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
-import java.time.OffsetDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,22 +15,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 public abstract class IntegrationTest {
 
-    protected static final CamdxStub CAMDX = CamdxStub.start();
     protected static final String ROOT_USERNAME = "root";
     protected static final String ROOT_PASSWORD = "root-test-password";
-
-    @DynamicPropertySource
-    static void camdxProperties(DynamicPropertyRegistry registry) {
-        registry.add("ponleu.camdx.base-url", CAMDX::baseUrl);
-    }
+    protected static final String OFFICER_PASSWORD = "officer-password";
+    protected static final Path MOCK_DATA = Path.of("..", "data", "mock");
 
     @LocalServerPort
     private int port;
@@ -74,83 +70,37 @@ public abstract class IntegrationTest {
 
     protected Long createOfficer(String adminToken, String username, List<String> communeCodes) {
         ApiClient.Response created = api().post("/api/v1/admin/users", adminToken,
-                Map.of("username", username, "fullName", "Officer " + username, "password", "officer-password", "role", "OFFICER"));
-        Long officerId = Long.valueOf(created.data().path("id").asString());
+                Map.of("username", username, "fullName", "Officer " + username, "password", OFFICER_PASSWORD, "role", "OFFICER"));
+        Long officerId = created.data().path("id").asLong();
         if (!communeCodes.isEmpty()) {
-            api().post("/api/v1/admin/users/" + officerId + "/communes", adminToken, Map.of("communeCodes", communeCodes));
+            api().put("/api/v1/admin/users/" + officerId + "/communes", adminToken, Map.of("communeCodes", communeCodes));
         }
         return officerId;
     }
 
-    protected Map<String, Object> returnee(String returneeId, String personId, String communeCode, String employment, OffsetDateTime updatedAt) {
-        return Map.of(
-                "returneeId", returneeId,
-                "personId", personId,
-                "returnDate", updatedAt.toLocalDate().minusDays(5).toString(),
-                "employmentStatus", employment,
-                "communeCode", communeCode,
-                "updatedAt", updatedAt.toString());
+    protected ApiClient.Response pushFile(String sourceCode, String mockFile) {
+        try {
+            return pushBytes(sourceCode, Files.readAllBytes(MOCK_DATA.resolve(mockFile)), clock.instant().getEpochSecond(), true);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
-    protected String firstValidVillageCode(String communeCode) {
-        return jdbc.sql("SELECT village_code FROM villages WHERE commune_code = :commune AND validation_status = 'VALID' ORDER BY village_code LIMIT 1")
-                .param("commune", communeCode)
-                .query(String.class)
-                .single();
+    protected ApiClient.Response pushJson(String sourceCode, Object payload) {
+        return pushBytes(sourceCode, jsonMapper.writeValueAsBytes(payload), clock.instant().getEpochSecond(), true);
     }
 
-    protected long villageCount(String communeCode) {
-        return jdbc.sql("SELECT count(*) FROM villages WHERE commune_code = :commune")
-                .param("commune", communeCode)
-                .query(Long.class)
-                .single();
-    }
-
-    protected static Map<String, Object> inVillage(Map<String, Object> record, String villageCode) {
-        Map<String, Object> located = new HashMap<>(record);
-        located.put("villageCode", villageCode);
-        return located;
-    }
-
-    protected ApiClient.Response push(String sourceCode, String transactionId, List<Map<String, Object>> records) {
-        return pushRaw(sourceCode, Map.of(
-                "transactionId", transactionId,
-                "service", "mlvt.returnees",
-                "sentAt", OffsetDateTime.now(clock).toString(),
-                "records", records), clock.instant().getEpochSecond(), true);
-    }
-
-    protected ApiClient.Response pushRaw(String sourceCode, Map<String, Object> payload, long epochSeconds, boolean validSignature) {
-        byte[] body = jsonMapper.writeValueAsBytes(payload);
+    protected ApiClient.Response pushBytes(String sourceCode, byte[] body, long epochSeconds, boolean validSignature) {
         String timestamp = String.valueOf(epochSeconds);
         String signature = validSignature ? signatures.signatureHeader(timestamp, body) : "sha256=" + "00".repeat(32);
         return api().postBytes("/api/v1/camdx/push/" + sourceCode,
                 Map.of(PushSignatureVerifier.TIMESTAMP_HEADER, timestamp, PushSignatureVerifier.SIGNATURE_HEADER, signature), body);
     }
 
-    protected static String matchedHousehold(String personId, String householdId, String registration, String equityCard,
-                                             String assessment, String assessmentReference, String lastAssessmentDate, String communeCode) {
-        return """
-                {"personId":"%s","identityMatchStatus":"MATCHED","householdId":"%s","registrationStatus":"%s",
-                 "equityCardStatus":"%s","assessmentStatus":"%s","assessmentReference":%s,"lastAssessmentDate":%s,
-                 "communeCode":"%s","updatedAt":"2026-11-30T09:00:00+07:00"}
-                """.formatted(personId, householdId, registration, equityCard, assessment,
-                assessmentReference == null ? "null" : "\"" + assessmentReference + "\"",
-                lastAssessmentDate == null ? "null" : "\"" + lastAssessmentDate + "\"",
-                communeCode);
-    }
-
-    protected Long eventId(String returneeId) {
-        return jdbc.sql("SELECT event_id FROM vulnerability_events WHERE source_reference = :reference")
-                .param("reference", returneeId)
-                .query(Long.class)
-                .single();
-    }
-
-    protected String eventStatus(String returneeId) {
-        return jdbc.sql("SELECT processing_status FROM vulnerability_events WHERE source_reference = :reference")
-                .param("reference", returneeId)
-                .query(String.class)
-                .single();
+    protected void clearCaseData() {
+        jdbc.sql("""
+                TRUNCATE task_activities, task_returnees, tasks, processing_jobs, person_documents,
+                         mlvt_returnees, idpoor_household_members, idpoor_households, camdx_transactions, officer_communes
+                """).update();
     }
 }

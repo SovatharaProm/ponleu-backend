@@ -2,11 +2,11 @@ package com.ponleu.unit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ponleu.job.FailedRecord;
-import com.ponleu.job.FailedRecordLog;
-import com.ponleu.job.JobTarget;
-import com.ponleu.job.JobType;
-import com.ponleu.job.StorageProperties;
+import com.ponleu.config.StorageProperties;
+import com.ponleu.enums.JobTarget;
+import com.ponleu.enums.JobType;
+import com.ponleu.model.FailedRecord;
+import com.ponleu.service.FailedRecordLog;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,8 +23,8 @@ class FailedRecordLogTest {
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     private static FailedRecord failure(OffsetDateTime at, String transactionId) {
-        return new FailedRecord(at, 41L, JobType.VERIFY_EVENT, JobTarget.EVENT, 42L, 4,
-                List.of(30L, 60L, 90L), "CamdxException: idpoor.household-status responded with HTTP 503", "MLVT", transactionId, "RET-1");
+        return new FailedRecord(at, 41L, JobType.MATCH_RETURNEE, JobTarget.RETURNEE, 42L, 4,
+                List.of(30L, 60L, 90L), "IllegalStateException: Returnee 42 no longer exists", "MLVT", transactionId, "RET-1");
     }
 
     @Test
@@ -43,7 +43,7 @@ class FailedRecordLogTest {
 
         JsonNode line = jsonMapper.readTree(Files.readAllLines(second).getFirst());
         assertThat(line.path("transactionId").asString()).isEqualTo("CDX-C");
-        assertThat(line.path("jobType").asString()).isEqualTo("VERIFY_EVENT");
+        assertThat(line.path("jobType").asString()).isEqualTo("MATCH_RETURNEE");
         assertThat(line.path("attempts").asInt()).isEqualTo(4);
         assertThat(line.path("retryDelaySeconds").toString()).isEqualTo("[30,60,90]");
     }

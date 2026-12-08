@@ -34,6 +34,22 @@ public final class ApiClient {
         }
     }
 
+    public record BinaryResponse(int status, String contentType, String cacheControl, byte[] body) {
+    }
+
+    public BinaryResponse getBytes(String path, String token) {
+        try {
+            HttpResponse<byte[]> response = http.send(request(path, token).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            return new BinaryResponse(response.statusCode(), response.headers().firstValue("Content-Type").orElse(null),
+                    response.headers().firstValue("Cache-Control").orElse(null), response.body());
+        } catch (IOException exception) {
+            throw new IllegalStateException(exception);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(exception);
+        }
+    }
+
     public Response get(String path, String token) {
         return send(request(path, token).GET());
     }

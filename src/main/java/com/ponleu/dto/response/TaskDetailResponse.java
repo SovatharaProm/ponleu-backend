@@ -1,0 +1,40 @@
+package com.ponleu.dto.response;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.ponleu.enums.HoldReason;
+import com.ponleu.enums.MatchResult;
+import com.ponleu.enums.Priority;
+import com.ponleu.enums.TaskOutcome;
+import com.ponleu.enums.TaskStatus;
+import com.ponleu.enums.TaskType;
+import com.ponleu.enums.UnassignedReason;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+public record TaskDetailResponse(
+        Long id,
+        String taskNumber,
+        TaskType type,
+        Priority priority,
+        TaskStatus status,
+        HoldReason holdReason,
+        TaskOutcome outcome,
+        String ruleId,
+        String reason,
+        String recommendedAction,
+        MatchResult matchResult,
+        List<String> differingFields,
+        boolean personDataMasked,
+        PersonResponse representative,
+        @JsonProperty("return") ReturnResponse returnDetails,
+        TaskLocation location,
+        HouseholdResponse household,
+        List<String> linkedRecordIds,
+        OfficerSummary assignedOfficer,
+        UnassignedReason unassignedReason,
+        String previousTaskNumber,
+        OffsetDateTime createdAt,
+        OffsetDateTime updatedAt,
+        OffsetDateTime finishedAt,
+        List<ActivityResponse> activities) {
+}

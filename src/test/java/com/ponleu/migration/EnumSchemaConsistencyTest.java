@@ -2,34 +2,36 @@ package com.ponleu.migration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ponleu.audit.AuditAction;
-import com.ponleu.audit.AuditOutcome;
-import com.ponleu.audit.AuditResource;
-import com.ponleu.geography.VillageValidationStatus;
-import com.ponleu.identity.Role;
-import com.ponleu.identity.SessionRevokeReason;
-import com.ponleu.ingestion.EmploymentStatus;
-import com.ponleu.ingestion.EventType;
-import com.ponleu.ingestion.IngestionChannel;
-import com.ponleu.ingestion.ProcessingStatus;
-import com.ponleu.ingestion.QuarantineReason;
-import com.ponleu.integration.ExchangeDirection;
-import com.ponleu.integration.ExchangeStatus;
-import com.ponleu.job.JobStatus;
-import com.ponleu.job.JobType;
-import com.ponleu.referral.HistoryAction;
-import com.ponleu.referral.Priority;
-import com.ponleu.referral.ReferralStatus;
-import com.ponleu.referral.ReferralType;
-import com.ponleu.referral.ResolutionReason;
-import com.ponleu.source.IngestionMode;
-import com.ponleu.source.SourceKind;
+import com.ponleu.enums.AssessmentStatus;
+import com.ponleu.enums.AuditAction;
+import com.ponleu.enums.AuditOutcome;
+import com.ponleu.enums.AuditResource;
+import com.ponleu.enums.DisabilityLevel;
+import com.ponleu.enums.DocumentType;
+import com.ponleu.enums.EmploymentStatus;
+import com.ponleu.enums.EquityCardLevel;
+import com.ponleu.enums.EquityCardStatus;
+import com.ponleu.enums.HoldReason;
+import com.ponleu.enums.JobStatus;
+import com.ponleu.enums.JobType;
+import com.ponleu.enums.MaritalStatus;
+import com.ponleu.enums.MatchResult;
+import com.ponleu.enums.Priority;
+import com.ponleu.enums.RegistrationStatus;
+import com.ponleu.enums.RegistrationUnit;
+import com.ponleu.enums.RelationshipToHead;
+import com.ponleu.enums.ReturnReason;
+import com.ponleu.enums.Role;
+import com.ponleu.enums.SessionRevokeReason;
+import com.ponleu.enums.Sex;
+import com.ponleu.enums.TaskActivityAction;
+import com.ponleu.enums.TaskOutcome;
+import com.ponleu.enums.TaskStatus;
+import com.ponleu.enums.TaskType;
+import com.ponleu.enums.UnassignedReason;
+import com.ponleu.enums.VillageValidationStatus;
+import com.ponleu.enums.VitalStatus;
 import com.ponleu.support.IntegrationTest;
-import com.ponleu.verification.AssessmentStatus;
-import com.ponleu.verification.EquityCardStatus;
-import com.ponleu.verification.IdentityMatchStatus;
-import com.ponleu.verification.RegistrationStatus;
-import com.ponleu.verification.VerificationStatus;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -45,38 +47,38 @@ class EnumSchemaConsistencyTest extends IntegrationTest {
 
     static Stream<Arguments> constraints() {
         return Stream.of(
-                Arguments.of("users_role_chk", Role.class),
-                Arguments.of("villages_validation_status_chk", VillageValidationStatus.class),
-                Arguments.of("auth_sessions_revoke_reason_chk", SessionRevokeReason.class),
-                Arguments.of("data_sources_kind_chk", SourceKind.class),
-                Arguments.of("data_sources_mode_chk", IngestionMode.class),
-                Arguments.of("vulnerability_events_channel_chk", IngestionChannel.class),
-                Arguments.of("vulnerability_events_type_chk", EventType.class),
-                Arguments.of("vulnerability_events_employment_chk", EmploymentStatus.class),
-                Arguments.of("vulnerability_events_status_chk", ProcessingStatus.class),
-                Arguments.of("vulnerability_events_quarantine_reason_chk", QuarantineReason.class),
-                Arguments.of("coverage_checks_identity_chk", IdentityMatchStatus.class),
-                Arguments.of("coverage_checks_registration_chk", RegistrationStatus.class),
-                Arguments.of("coverage_checks_equity_card_chk", EquityCardStatus.class),
-                Arguments.of("coverage_checks_assessment_chk", AssessmentStatus.class),
-                Arguments.of("coverage_checks_verification_chk", VerificationStatus.class),
-                Arguments.of("mlvt_returnees_employment_chk", EmploymentStatus.class),
-                Arguments.of("idpoor_household_statuses_identity_chk", IdentityMatchStatus.class),
-                Arguments.of("idpoor_household_statuses_registration_chk", RegistrationStatus.class),
-                Arguments.of("idpoor_household_statuses_equity_card_chk", EquityCardStatus.class),
-                Arguments.of("idpoor_household_statuses_assessment_chk", AssessmentStatus.class),
-                Arguments.of("referrals_type_chk", ReferralType.class),
-                Arguments.of("referrals_priority_chk", Priority.class),
-                Arguments.of("referrals_status_chk", ReferralStatus.class),
-                Arguments.of("referrals_resolution_reason_chk", ResolutionReason.class),
-                Arguments.of("referral_history_action_chk", HistoryAction.class),
-                Arguments.of("exchange_logs_direction_chk", ExchangeDirection.class),
-                Arguments.of("exchange_logs_status_chk", ExchangeStatus.class),
-                Arguments.of("processing_jobs_type_chk", JobType.class),
-                Arguments.of("processing_jobs_status_chk", JobStatus.class),
-                Arguments.of("access_audit_logs_action_chk", AuditAction.class),
-                Arguments.of("access_audit_logs_resource_chk", AuditResource.class),
-                Arguments.of("access_audit_logs_outcome_chk", AuditOutcome.class));
+                Arguments.of("users_role_check", Role.class),
+                Arguments.of("villages_validation_status_check", VillageValidationStatus.class),
+                Arguments.of("auth_sessions_revoke_reason_check", SessionRevokeReason.class),
+                Arguments.of("access_audit_logs_action_check", AuditAction.class),
+                Arguments.of("access_audit_logs_resource_type_check", AuditResource.class),
+                Arguments.of("access_audit_logs_outcome_check", AuditOutcome.class),
+                Arguments.of("mlvt_returnees_sex_check", Sex.class),
+                Arguments.of("mlvt_returnees_return_reason_check", ReturnReason.class),
+                Arguments.of("mlvt_returnees_employment_status_check", EmploymentStatus.class),
+                Arguments.of("person_documents_document_type_check", DocumentType.class),
+                Arguments.of("idpoor_households_registration_status_check", RegistrationStatus.class),
+                Arguments.of("idpoor_households_registration_unit_check", RegistrationUnit.class),
+                Arguments.of("idpoor_households_card_status_check", EquityCardStatus.class),
+                Arguments.of("idpoor_households_card_level_check", EquityCardLevel.class),
+                Arguments.of("idpoor_households_assessment_status_check", AssessmentStatus.class),
+                Arguments.of("idpoor_household_members_sex_check", Sex.class),
+                Arguments.of("idpoor_household_members_relationship_to_head_check", RelationshipToHead.class),
+                Arguments.of("idpoor_household_members_marital_status_check", MaritalStatus.class),
+                Arguments.of("idpoor_household_members_disability_check", DisabilityLevel.class),
+                Arguments.of("idpoor_household_members_vital_status_check", VitalStatus.class),
+                Arguments.of("tasks_task_type_check", TaskType.class),
+                Arguments.of("tasks_priority_check", Priority.class),
+                Arguments.of("tasks_status_check", TaskStatus.class),
+                Arguments.of("tasks_hold_reason_check", HoldReason.class),
+                Arguments.of("tasks_outcome_check", TaskOutcome.class),
+                Arguments.of("tasks_match_result_check", MatchResult.class),
+                Arguments.of("tasks_unassigned_reason_check", UnassignedReason.class),
+                Arguments.of("task_activities_action_check", TaskActivityAction.class),
+                Arguments.of("task_activities_from_status_check", TaskStatus.class),
+                Arguments.of("task_activities_to_status_check", TaskStatus.class),
+                Arguments.of("processing_jobs_job_type_check", JobType.class),
+                Arguments.of("processing_jobs_status_check", JobStatus.class));
     }
 
     @ParameterizedTest(name = "{0} matches {1}")
