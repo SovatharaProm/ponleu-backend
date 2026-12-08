@@ -54,7 +54,7 @@ public class IdpoorHouseholdMember {
     private String fullNameEn;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "sex", nullable = false)
+    @Column(name = "sex")
     private Sex sex;
 
     @Convert(converter = EncryptedDateConverter.class)
@@ -62,7 +62,7 @@ public class IdpoorHouseholdMember {
     private LocalDate dateOfBirth;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "relationship_to_head", nullable = false)
+    @Column(name = "relationship_to_head")
     private RelationshipToHead relationshipToHead;
 
     @Enumerated(EnumType.STRING)
@@ -70,11 +70,11 @@ public class IdpoorHouseholdMember {
     private MaritalStatus maritalStatus;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "disability", nullable = false)
+    @Column(name = "disability")
     private DisabilityLevel disability;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "vital_status", nullable = false)
+    @Column(name = "vital_status")
     private VitalStatus vitalStatus;
 
     protected IdpoorHouseholdMember() {

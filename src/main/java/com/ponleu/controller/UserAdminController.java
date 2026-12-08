@@ -1,6 +1,7 @@
 package com.ponleu.controller;
 
 import com.ponleu.dto.request.CreateUserRequest;
+import com.ponleu.dto.request.ResetPasswordRequest;
 import com.ponleu.dto.request.UpdateUserStatusRequest;
 import com.ponleu.dto.response.ApiResponse;
 import com.ponleu.dto.response.UserDetailResponse;
@@ -45,6 +46,11 @@ public class UserAdminController {
     @GetMapping("/users/{userId}")
     public ApiResponse<UserDetailResponse> detail(@PathVariable Long userId) {
         return ApiResponse.ok(userAdmin.detail(userId));
+    }
+
+    @PatchMapping("/users/{userId}/password")
+    public ApiResponse<UserResponse> resetPassword(CurrentUser actor, @PathVariable Long userId, @Valid @RequestBody ResetPasswordRequest request) {
+        return ApiResponse.ok("PASSWORD_RESET", "Password reset; the user must log in again", userAdmin.resetPassword(actor, userId, request.password()));
     }
 
     @PatchMapping("/users/{userId}/status")

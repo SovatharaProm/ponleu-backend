@@ -15,6 +15,7 @@ public final class ImageDecoder {
     public static final int MAX_BYTES = 2 * 1024 * 1024;
 
     private static final String JPEG = "image/jpeg";
+    private static final String PNG = "image/png";
     private static final byte[] JPEG_SIGNATURE = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
 
@@ -34,11 +35,16 @@ public final class ImageDecoder {
         if (content.length == 0 || content.length > MAX_BYTES) {
             throw rejected(field, "must be between 1 byte and 2 MB");
         }
-        byte[] signature = JPEG.equals(payload.contentType()) ? JPEG_SIGNATURE : PNG_SIGNATURE;
-        if (content.length < signature.length || !Arrays.equals(content, 0, signature.length, signature, 0, signature.length)) {
+        if (!matches(content, payload.contentType())) {
             throw rejected(field, "content does not match " + payload.contentType());
         }
         return Optional.of(new DecodedImage(type, payload.contentType(), content, Hashing.sha256Hex(content)));
+    }
+
+    public static boolean matches(byte[] content, String contentType) {
+        byte[] signature = JPEG.equals(contentType) ? JPEG_SIGNATURE : PNG.equals(contentType) ? PNG_SIGNATURE : null;
+        return signature != null && content.length >= signature.length
+                && Arrays.equals(content, 0, signature.length, signature, 0, signature.length);
     }
 
     private static RecordRejectedException rejected(String field, String message) {

@@ -15,6 +15,7 @@ import com.ponleu.dto.response.TaskDetailResponse;
 import com.ponleu.dto.response.TaskListItem;
 import com.ponleu.dto.response.TaskLocation;
 import com.ponleu.dto.response.TaskSummaryResponse;
+import com.ponleu.dto.response.VisitSummary;
 import com.ponleu.entity.Commune;
 import com.ponleu.entity.District;
 import com.ponleu.entity.IdpoorHousehold;
@@ -38,6 +39,7 @@ import com.ponleu.repository.PersonDocumentRepository;
 import com.ponleu.repository.TaskActivityRepository;
 import com.ponleu.repository.TaskRepository;
 import com.ponleu.repository.TaskSpecifications;
+import com.ponleu.repository.TaskVisitRepository;
 import com.ponleu.repository.UserRepository;
 import com.ponleu.rule.HouseholdProfile;
 import com.ponleu.security.CurrentUser;
@@ -75,11 +77,15 @@ public class TaskQueryService {
     private final OfficerScopeService officerScope;
     private final PersonalDataProtector protector;
     private final AccessAuditLog audit;
+    private final MatchingService matching;
+    private final TaskVisitRepository visits;
+    private final SubmissionService submissions;
     private final Clock clock;
 
     public TaskQueryService(TaskRepository tasks, MlvtReturneeRepository returnees, PersonDocumentRepository documents,
                             TaskActivityRepository activities, UserRepository users, OfficerScopeService officerScope,
-                            PersonalDataProtector protector, AccessAuditLog audit, Clock clock) {
+                            PersonalDataProtector protector, AccessAuditLog audit, MatchingService matching,
+                            TaskVisitRepository visits, SubmissionService submissions, Clock clock) {
         this.tasks = tasks;
         this.returnees = returnees;
         this.documents = documents;
@@ -88,6 +94,9 @@ public class TaskQueryService {
         this.officerScope = officerScope;
         this.protector = protector;
         this.audit = audit;
+        this.matching = matching;
+        this.visits = visits;
+        this.submissions = submissions;
         this.clock = clock;
     }
 
@@ -118,13 +127,16 @@ public class TaskQueryService {
             audit.record(user.id(), AuditAction.VIEW, AuditResource.TASK, taskId.toString(), task.getCommuneCode(), AuditOutcome.ALLOWED);
         }
         return new TaskDetailResponse(task.getId(), task.getTaskNumber(), task.getType(), task.getPriority(), task.getStatus(),
-                task.getHoldReason(), task.getOutcome(), task.getRuleId(), task.getReason(), task.getRecommendedAction(), task.getMatchResult(),
-                task.getDifferingFields(), masked, person(representative, masked, today), ReturnResponse.of(representative),
+                task.getHoldReason(), task.getOutcome(), task.getRuleCode(), task.getReason(), task.getRecommendedAction(), task.getMatchResult(),
+                task.getDifferingFields(), matching.evidence(representative, task.getHousehold()), masked, person(representative, masked, today),
+                ReturnResponse.of(representative),
                 location(task, representative, masked), household(task.getHousehold(), representative, masked, today),
                 returnees.findLinkedToTask(taskId).stream().map(MlvtReturnee::getRecordId).toList(),
                 OfficerSummary.ofNullable(task.getAssignedOfficer()), task.getUnassignedReason(),
                 task.getPreviousTask() == null ? null : task.getPreviousTask().getTaskNumber(),
-                task.getCreatedAt(), task.getUpdatedAt(), task.getFinishedAt(), activities(taskId));
+                task.getCreatedAt(), task.getUpdatedAt(), task.getFinishedAt(),
+                visits.findByTaskId(taskId).map(visit -> new VisitSummary(visit.getSavedAt(), visit.getSubmittedAt(), visit.hasPhoto())).orElse(null),
+                submissions.forTask(taskId), activities(taskId));
     }
 
     public DocumentContent document(CurrentUser user, Long taskId, DocumentType type) {

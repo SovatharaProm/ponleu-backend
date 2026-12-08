@@ -13,6 +13,11 @@ public interface MlvtReturneeRepository extends JpaRepository<MlvtReturnee, Long
 
     Optional<MlvtReturnee> findByRecordId(String recordId);
 
+    List<MlvtReturnee> findByNationalIdHash(String nationalIdHash);
+
+    @Query("select count(r) from MlvtReturnee r where not exists (select 1 from TaskReturnee tr where tr.id.returneeId = r.id)")
+    long countWithoutTask();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from MlvtReturnee r where r.id = :id")
     Optional<MlvtReturnee> findForUpdate(Long id);

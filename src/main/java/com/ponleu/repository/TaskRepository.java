@@ -1,7 +1,10 @@
 package com.ponleu.repository;
 
 import com.ponleu.entity.Task;
+import com.ponleu.enums.TaskOutcome;
 import com.ponleu.enums.UnassignedReason;
+import com.ponleu.model.ReasonCount;
+import com.ponleu.model.StatusCount;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +21,27 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
     @Override
     @EntityGraph(attributePaths = {"representative", "assignedOfficer", "commune.district.province"})
     Page<Task> findAll(Specification<Task> specification, Pageable pageable);
+
+    Optional<Task> findByTaskNumber(String taskNumber);
+
+    @Query("select new com.ponleu.model.StatusCount(t.status, count(t)) from Task t group by t.status")
+    List<StatusCount> countByStatus();
+
+    @Query("""
+            select new com.ponleu.model.ReasonCount(t.unassignedReason, count(t)) from Task t
+            where t.status <> com.ponleu.enums.TaskStatus.COMPLETED and t.assignedOfficer is null and t.unassignedReason is not null
+            group by t.unassignedReason
+            """)
+    List<ReasonCount> countWaitingByReason();
+
+    long countByOutcome(TaskOutcome outcome);
+
+    @Query(nativeQuery = true, value = """
+            SELECT avg(t.finished_at::date - r.return_date) FROM tasks t
+            JOIN mlvt_returnees r ON r.id = t.representative_returnee_id
+            WHERE t.outcome = 'VISITED'
+            """)
+    Double averageDaysFromReturnToVisit();
 
     @Query("""
             select t from Task t join TaskReturnee tr on tr.id.taskId = t.id

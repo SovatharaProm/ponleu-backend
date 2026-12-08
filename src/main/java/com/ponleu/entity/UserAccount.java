@@ -84,6 +84,10 @@ public class UserAccount {
         return createdAt;
     }
 
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public void changeActive(boolean active) {
         this.active = active;
     }

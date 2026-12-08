@@ -20,6 +20,14 @@ public interface ProcessingJobRepository extends JpaRepository<ProcessingJob, Lo
             """)
     int enqueue(String type, Long returneeId, int maxAttempts);
 
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            INSERT INTO processing_jobs (job_type, submission_id, max_attempts)
+            VALUES (:type, :submissionId, :maxAttempts)
+            ON CONFLICT DO NOTHING
+            """)
+    int enqueueSubmission(String type, Long submissionId, int maxAttempts);
+
     @Query(nativeQuery = true, value = """
             SELECT id FROM processing_jobs
             WHERE status = 'QUEUED' AND next_run_at <= :now AND job_type IN (:types)

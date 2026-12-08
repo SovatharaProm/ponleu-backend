@@ -1,7 +1,8 @@
 package com.ponleu.enums;
 
 public enum JobType {
-    MATCH_RETURNEE(JobTarget.RETURNEE);
+    MATCH_RETURNEE(JobTarget.RETURNEE),
+    SEND_SUBMISSION(JobTarget.SUBMISSION);
 
     private final JobTarget target;
 

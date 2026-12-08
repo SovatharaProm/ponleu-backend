@@ -23,12 +23,12 @@ public final class HouseholdProfile {
 
     public static Set<HouseholdFlag> flags(IdpoorHousehold household, LocalDate today) {
         Set<HouseholdFlag> flags = EnumSet.noneOf(HouseholdFlag.class);
-        List<IdpoorHouseholdMember> living = household.getMembers().stream().filter(member -> member.getVitalStatus() == VitalStatus.ALIVE).toList();
+        List<IdpoorHouseholdMember> living = household.getMembers().stream().filter(member -> member.getVitalStatus() != VitalStatus.DECEASED).toList();
         for (IdpoorHouseholdMember member : living) {
             if (member.getRelationshipToHead() == RelationshipToHead.HEAD && member.getSex() == Sex.F) {
                 flags.add(HouseholdFlag.FEMALE_HEADED);
             }
-            if (member.getDisability() != DisabilityLevel.NONE) {
+            if (member.getDisability() != null && member.getDisability() != DisabilityLevel.NONE) {
                 flags.add(HouseholdFlag.MEMBER_WITH_DISABILITY);
             }
             Integer age = age(member.getDateOfBirth(), today);

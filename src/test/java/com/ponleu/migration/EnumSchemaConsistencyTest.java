@@ -9,6 +9,8 @@ import com.ponleu.enums.AuditResource;
 import com.ponleu.enums.DisabilityLevel;
 import com.ponleu.enums.DocumentType;
 import com.ponleu.enums.EmploymentStatus;
+import com.ponleu.enums.ExchangeDirection;
+import com.ponleu.enums.ExchangeOutcome;
 import com.ponleu.enums.EquityCardLevel;
 import com.ponleu.enums.EquityCardStatus;
 import com.ponleu.enums.HoldReason;
@@ -22,8 +24,11 @@ import com.ponleu.enums.RegistrationUnit;
 import com.ponleu.enums.RelationshipToHead;
 import com.ponleu.enums.ReturnReason;
 import com.ponleu.enums.Role;
+import com.ponleu.enums.RuleCode;
 import com.ponleu.enums.SessionRevokeReason;
 import com.ponleu.enums.Sex;
+import com.ponleu.enums.SourceCode;
+import com.ponleu.enums.SubmissionStatus;
 import com.ponleu.enums.TaskActivityAction;
 import com.ponleu.enums.TaskOutcome;
 import com.ponleu.enums.TaskStatus;
@@ -69,6 +74,7 @@ class EnumSchemaConsistencyTest extends IntegrationTest {
                 Arguments.of("idpoor_household_members_vital_status_check", VitalStatus.class),
                 Arguments.of("tasks_task_type_check", TaskType.class),
                 Arguments.of("tasks_priority_check", Priority.class),
+                Arguments.of("tasks_rule_code_check", RuleCode.class),
                 Arguments.of("tasks_status_check", TaskStatus.class),
                 Arguments.of("tasks_hold_reason_check", HoldReason.class),
                 Arguments.of("tasks_outcome_check", TaskOutcome.class),
@@ -78,6 +84,10 @@ class EnumSchemaConsistencyTest extends IntegrationTest {
                 Arguments.of("task_activities_from_status_check", TaskStatus.class),
                 Arguments.of("task_activities_to_status_check", TaskStatus.class),
                 Arguments.of("processing_jobs_job_type_check", JobType.class),
+                Arguments.of("submissions_target_check", SourceCode.class),
+                Arguments.of("submissions_status_check", SubmissionStatus.class),
+                Arguments.of("exchange_logs_direction_check", ExchangeDirection.class),
+                Arguments.of("exchange_logs_outcome_check", ExchangeOutcome.class),
                 Arguments.of("processing_jobs_status_check", JobStatus.class));
     }
 

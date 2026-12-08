@@ -1,10 +1,15 @@
 package com.ponleu.enums;
 
 public enum TaskOutcome {
-    ASSESSED,
+    VISITED,
     NOT_FOUND,
     MOVED_AWAY,
     DECEASED,
     REFUSED,
-    DUPLICATE
+    DUPLICATE,
+    NO_VISIT_NEEDED;
+
+    public boolean afterVisit() {
+        return this == VISITED;
+    }
 }

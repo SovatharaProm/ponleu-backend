@@ -26,8 +26,11 @@ public class JobService {
         this.clock = clock;
     }
 
-    public boolean enqueue(JobType type, Long returneeId, int maxAttempts) {
-        return jobs.enqueue(type.name(), returneeId, maxAttempts) == 1;
+    public boolean enqueue(JobType type, Long targetId, int maxAttempts) {
+        return switch (type.target()) {
+            case RETURNEE -> jobs.enqueue(type.name(), targetId, maxAttempts) == 1;
+            case SUBMISSION -> jobs.enqueueSubmission(type.name(), targetId, maxAttempts) == 1;
+        };
     }
 
     public List<ProcessingJob> claim(Collection<JobType> types, int limit, String worker, Duration lease) {

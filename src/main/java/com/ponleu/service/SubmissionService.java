@@ -1,0 +1,266 @@
+package com.ponleu.service;
+
+import com.ponleu.dto.request.AddressPayload;
+import com.ponleu.dto.request.AssessmentPayload;
+import com.ponleu.dto.request.EquityCardPayload;
+import com.ponleu.dto.request.MemberPayload;
+import com.ponleu.dto.request.SkillEntry;
+import com.ponleu.dto.request.VisitForm;
+import com.ponleu.dto.response.SubmissionSummary;
+import com.ponleu.entity.IdpoorHousehold;
+import com.ponleu.entity.IdpoorHouseholdMember;
+import com.ponleu.entity.MlvtReturnee;
+import com.ponleu.entity.Submission;
+import com.ponleu.entity.Task;
+import com.ponleu.enums.ExchangeDirection;
+import com.ponleu.enums.ExchangeOutcome;
+import com.ponleu.enums.JobType;
+import com.ponleu.enums.SourceCode;
+import com.ponleu.enums.SubmissionStatus;
+import com.ponleu.enums.TaskActivityAction;
+import com.ponleu.exception.ApiException;
+import com.ponleu.exception.ErrorCode;
+import com.ponleu.model.FieldChange;
+import com.ponleu.model.IdpoorUpdateRecord;
+import com.ponleu.model.MlvtUpdateRecord;
+import com.ponleu.model.OutboundCall;
+import com.ponleu.model.OutboundEnvelope;
+import com.ponleu.repository.SubmissionRepository;
+import com.ponleu.repository.TaskRepository;
+import com.ponleu.security.PersonalDataProtector;
+import com.ponleu.util.JsonFields;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+@Service
+public class SubmissionService {
+
+    private final SubmissionRepository submissions;
+    private final TaskRepository tasks;
+    private final TaskActivityLog activities;
+    private final ExchangeLogService exchangeLogs;
+    private final JobQueue jobs;
+    private final PersonalDataProtector protector;
+    private final JsonMapper jsonMapper;
+    private final Clock clock;
+
+    public SubmissionService(SubmissionRepository submissions, TaskRepository tasks, TaskActivityLog activities, ExchangeLogService exchangeLogs,
+                             JobQueue jobs, PersonalDataProtector protector, JsonMapper jsonMapper, Clock clock) {
+        this.submissions = submissions;
+        this.tasks = tasks;
+        this.activities = activities;
+        this.exchangeLogs = exchangeLogs;
+        this.jobs = jobs;
+        this.protector = protector;
+        this.jsonMapper = jsonMapper;
+        this.clock = clock;
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void createFor(Task task, VisitForm form) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        MlvtReturnee returnee = task.getRepresentative();
+        MlvtUpdateRecord labour = new MlvtUpdateRecord(returnee.getRecordId(), Objects.requireNonNullElse(form.returnee().nationalId(), returnee.getNationalId()),
+                returnee.getFullNameKh(), returnee.getFullNameEn(), returnee.getSex(), returnee.getDateOfBirth(), form.returnee().phone(),
+                returnee.getReturnDate(), returnee.getReturnFrom(), returnee.getReturnReason(), form.returnee().employmentStatus(),
+                form.returnee().address(), form.skills(), now);
+        save(task, SourceCode.MLVT, new OutboundEnvelope<>(transactionId(SourceCode.MLVT, task), now, task.getTaskNumber(), now.toLocalDate(),
+                List.of(labour), labourChanges(returnee, form)));
+
+        IdpoorHousehold household = task.getHousehold();
+        String householdId = form.household().householdId() != null ? form.household().householdId()
+                : household == null ? null : household.getHouseholdId();
+        AddressPayload address = form.returnee().address() == null ? null : new AddressPayload(form.returnee().address().provinceCode(),
+                form.returnee().address().districtCode(), form.returnee().address().communeCode(), form.returnee().address().villageCode(), null);
+        IdpoorUpdateRecord idpoor = new IdpoorUpdateRecord(householdId, household == null ? null : household.getRegistrationStatus(),
+                household == null ? null : household.getRegistrationUnit(), card(household), assessment(household), address,
+                form.household().members(), now);
+        save(task, SourceCode.IDPOOR, new OutboundEnvelope<>(transactionId(SourceCode.IDPOOR, task), now, task.getTaskNumber(),
+                now.toLocalDate(), List.of(idpoor), householdChanges(household, form, householdId)));
+    }
+
+    @Transactional(readOnly = true)
+    public OutboundCall call(Long submissionId) {
+        Submission submission = find(submissionId);
+        return new OutboundCall(submission.getId(), submission.getTarget(), submission.getTransactionId(), protector.decrypt(submission.getPayloadEncrypted()));
+    }
+
+    @Transactional
+    public void markSent(Long submissionId, String response) {
+        Submission submission = find(submissionId);
+        String summary = summary(response);
+        submission.markSent(summary, OffsetDateTime.now(clock));
+        Task task = tasks.findById(submission.getTaskId()).orElseThrow();
+        activities.record(task, TaskActivityAction.RESULTS_SENT, "Sent to " + submission.getTarget() + (summary.isEmpty() ? "" : ": " + summary), null);
+        log(submission, ExchangeOutcome.SENT);
+    }
+
+    @Transactional
+    public void recordError(Long submissionId, String error) {
+        find(submissionId).recordError(Objects.requireNonNullElse(error, "Unknown error"));
+    }
+
+    @Transactional
+    public void markFailed(Long submissionId) {
+        Submission submission = find(submissionId);
+        submission.markFailed();
+        Task task = tasks.findById(submission.getTaskId()).orElseThrow();
+        activities.record(task, TaskActivityAction.RESULTS_FAILED, "Could not send to " + submission.getTarget() + " after every retry", null);
+        log(submission, ExchangeOutcome.FAILED);
+    }
+
+    @Transactional
+    public void requeue(Long submissionId) {
+        find(submissionId).requeue();
+    }
+
+    @Transactional
+    public SubmissionSummary resend(Long submissionId, Long taskId) {
+        Submission submission = find(submissionId);
+        if (taskId != null && !submission.getTaskId().equals(taskId)) {
+            throw new ApiException(ErrorCode.SUBMISSION_NOT_FOUND);
+        }
+        if (submission.getStatus() != SubmissionStatus.FAILED) {
+            throw new ApiException(ErrorCode.SUBMISSION_NOT_FAILED);
+        }
+        submission.requeue();
+        submissions.flush();
+        jobs.enqueue(JobType.SEND_SUBMISSION, submission.getId());
+        return SubmissionSummary.of(submission);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SubmissionSummary> forTask(Long taskId) {
+        return submissions.findByTaskIdOrderByTarget(taskId).stream().map(SubmissionSummary::of).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SubmissionSummary> failed() {
+        return submissions.findByStatusOrderByIdDesc(SubmissionStatus.FAILED).stream().map(SubmissionSummary::of).toList();
+    }
+
+    private void save(Task task, SourceCode target, OutboundEnvelope<?> envelope) {
+        Submission submission = submissions.saveAndFlush(new Submission(task.getId(), target, envelope.transactionId(),
+                protector.encrypt(jsonMapper.writeValueAsBytes(envelope))));
+        jobs.enqueue(JobType.SEND_SUBMISSION, submission.getId());
+    }
+
+    private void log(Submission submission, ExchangeOutcome outcome) {
+        JsonNode record = jsonMapper.readTree(protector.decrypt(submission.getPayloadEncrypted())).path("records").path(0);
+        JsonNode reference = record.get(submission.getTarget() == SourceCode.MLVT ? "recordId" : "householdId");
+        exchangeLogs.record(ExchangeDirection.OUTBOUND, submission.getTarget(), submission.getTransactionId(),
+                reference != null && reference.isString() ? reference.stringValue() : null, JsonFields.names(record), outcome);
+    }
+
+    private String summary(String response) {
+        if (response == null || response.isBlank()) {
+            return "";
+        }
+        try {
+            JsonNode body = jsonMapper.readTree(response);
+            JsonNode result = body.has("data") ? body.path("data") : body;
+            String outcome = result.path("result").isString() ? result.path("result").stringValue() : "";
+            String household = result.path("householdId").isString() ? " " + result.path("householdId").stringValue() : "";
+            return (outcome + household).strip();
+        } catch (JacksonException exception) {
+            return "";
+        }
+    }
+
+    private static String transactionId(SourceCode target, Task task) {
+        return "PONLEU-" + target + "-" + task.getTaskNumber();
+    }
+
+    private static EquityCardPayload card(IdpoorHousehold household) {
+        return household == null || household.getCardStatus() == null ? null
+                : new EquityCardPayload(household.getCardStatus(), household.getCardLevel(), household.getCardExpiresOn());
+    }
+
+    private static AssessmentPayload assessment(IdpoorHousehold household) {
+        return household == null ? null
+                : new AssessmentPayload(household.getAssessmentStatus(), household.getAssessmentReference(), household.getLastAssessedOn());
+    }
+
+    private static List<FieldChange> labourChanges(MlvtReturnee returnee, VisitForm form) {
+        List<FieldChange> changes = new ArrayList<>();
+        String reference = returnee.getRecordId();
+        compare(changes, reference, "nationalId", returnee.getNationalId(), form.returnee().nationalId());
+        compare(changes, reference, "employmentStatus", returnee.getEmploymentStatus(), form.returnee().employmentStatus());
+        compare(changes, reference, "phone", returnee.getPhone(), form.returnee().phone());
+        AddressPayload address = form.returnee().address();
+        compare(changes, reference, "address.provinceCode", returnee.getReportedProvinceCode(), address == null ? null : address.provinceCode());
+        compare(changes, reference, "address.districtCode", returnee.getReportedDistrictCode(), address == null ? null : address.districtCode());
+        compare(changes, reference, "address.communeCode", returnee.getReportedCommuneCode(), address == null ? null : address.communeCode());
+        compare(changes, reference, "address.villageCode", returnee.getReportedVillageCode(), address == null ? null : address.villageCode());
+        compare(changes, reference, "address.addressText", returnee.getAddressText(), address == null ? null : address.addressText());
+        if (!form.skills().isEmpty()) {
+            changes.add(new FieldChange(reference, "skills", null, form.skills().stream().map(SubmissionService::skill).collect(Collectors.joining(", "))));
+        }
+        return changes;
+    }
+
+    private static List<FieldChange> householdChanges(IdpoorHousehold household, VisitForm form, String householdId) {
+        List<FieldChange> changes = new ArrayList<>();
+        if (household == null) {
+            changes.add(new FieldChange(householdId, "household", null, "details collected at the visit for " + form.household().members().size() + " members"));
+            return changes;
+        }
+        List<IdpoorHouseholdMember> known = new ArrayList<>(household.getMembers());
+        for (MemberPayload member : form.household().members()) {
+            Optional<IdpoorHouseholdMember> existing = known.stream().filter(candidate -> sameMember(candidate, member)).findFirst();
+            if (existing.isEmpty()) {
+                changes.add(new FieldChange(householdId, "members", null, "added " + member.fullNameEn()));
+                continue;
+            }
+            IdpoorHouseholdMember before = existing.get();
+            known.remove(before);
+            String name = member.fullNameEn();
+            compare(changes, name, "sex", before.getSex(), member.sex());
+            compare(changes, name, "dateOfBirth", before.getDateOfBirth(), member.dateOfBirth());
+            compare(changes, name, "relationshipToHead", before.getRelationshipToHead(), member.relationshipToHead());
+            compare(changes, name, "maritalStatus", before.getMaritalStatus(), member.maritalStatus());
+            compare(changes, name, "disability", before.getDisability(), member.disability());
+            compare(changes, name, "vitalStatus", before.getVitalStatus(), member.vitalStatus());
+        }
+        known.forEach(removed -> changes.add(new FieldChange(householdId, "members", removed.getFullNameEn(), "removed")));
+        return changes;
+    }
+
+    private static boolean sameMember(IdpoorHouseholdMember candidate, MemberPayload member) {
+        if (candidate.getNationalId() != null && member.nationalId() != null) {
+            return candidate.getNationalId().equals(member.nationalId());
+        }
+        return normalised(candidate.getFullNameEn()).equals(normalised(member.fullNameEn()));
+    }
+
+    private static void compare(List<FieldChange> changes, String reference, String field, Object before, Object after) {
+        if (!Objects.equals(before, after)) {
+            changes.add(new FieldChange(reference, field, before == null ? null : before.toString(), after == null ? null : after.toString()));
+        }
+    }
+
+    private static String skill(SkillEntry skill) {
+        String name = skill.otherText() != null ? skill.otherText() : skill.code().name();
+        return skill.yearsExperience() == null ? name : name + " (" + skill.yearsExperience() + " years)";
+    }
+
+    private static String normalised(String name) {
+        return name == null ? "" : name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}]", "");
+    }
+
+    private Submission find(Long submissionId) {
+        return submissions.findById(submissionId).orElseThrow(() -> new ApiException(ErrorCode.SUBMISSION_NOT_FOUND));
+    }
+}

@@ -16,6 +16,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   port: ${SERVER_PORT:8080}
@@ -34,9 +38,23 @@ ponleu:
     super-admin-password: ${BOOTSTRAP_SUPER_ADMIN_PASSWORD:}
     super-admin-full-name: ${BOOTSTRAP_SUPER_ADMIN_FULL_NAME:}
   camdx:
-    push-secret: ${CAMDX_PUSH_SECRET}
     push-max-clock-skew: PT5M
     max-records-per-push: 500
+    clients:
+      - client-id: ${CAMDX_MLVT_CLIENT_ID}
+        source: MLVT
+        secret: ${CAMDX_MLVT_SECRET}
+      - client-id: ${CAMDX_IDPOOR_CLIENT_ID}
+        source: IDPOOR
+        secret: ${CAMDX_IDPOOR_SECRET}
+    outbound:
+      base-url: ${CAMDX_BASE_URL}
+      client-id: ${CAMDX_CLIENT_ID}
+      api-key: ${CAMDX_API_KEY}
+      mlvt-path: /mlvt/returnees/updates
+      idpoor-path: /idpoor/households/updates
+      connect-timeout: PT5S
+      read-timeout: PT20S
   personal-data:
     secret: ${PERSONAL_DATA_SECRET}
   jobs:

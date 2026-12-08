@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.ponleu.enums.HoldReason;
 import com.ponleu.enums.MatchResult;
 import com.ponleu.enums.Priority;
+import com.ponleu.enums.RuleCode;
 import com.ponleu.enums.TaskOutcome;
 import com.ponleu.enums.TaskStatus;
 import com.ponleu.enums.TaskType;
@@ -19,11 +20,12 @@ public record TaskDetailResponse(
         TaskStatus status,
         HoldReason holdReason,
         TaskOutcome outcome,
-        String ruleId,
+        RuleCode ruleCode,
         String reason,
         String recommendedAction,
         MatchResult matchResult,
         List<String> differingFields,
+        List<MatchEvidence> matchEvidence,
         boolean personDataMasked,
         PersonResponse representative,
         @JsonProperty("return") ReturnResponse returnDetails,
@@ -36,5 +38,7 @@ public record TaskDetailResponse(
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
         OffsetDateTime finishedAt,
+        VisitSummary visit,
+        List<SubmissionSummary> submissions,
         List<ActivityResponse> activities) {
 }

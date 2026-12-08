@@ -1,5 +1,6 @@
 package com.ponleu.enums;
 
 public enum JobTarget {
-    RETURNEE
+    RETURNEE,
+    SUBMISSION
 }

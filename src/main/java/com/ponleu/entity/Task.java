@@ -3,6 +3,7 @@ package com.ponleu.entity;
 import com.ponleu.enums.HoldReason;
 import com.ponleu.enums.MatchResult;
 import com.ponleu.enums.Priority;
+import com.ponleu.enums.RuleCode;
 import com.ponleu.enums.TaskOutcome;
 import com.ponleu.enums.TaskStatus;
 import com.ponleu.enums.TaskType;
@@ -65,8 +66,9 @@ public class Task {
     @Column(name = "outcome")
     private TaskOutcome outcome;
 
-    @Column(name = "rule_id", nullable = false)
-    private String ruleId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rule_code", nullable = false)
+    private RuleCode ruleCode;
 
     @Column(name = "rule_version", nullable = false)
     private int ruleVersion;
@@ -135,13 +137,8 @@ public class Task {
     }
 
     public Task(Decision decision, MatchOutcome match, MlvtReturnee representative, Task previousTask) {
-        this.type = decision.type();
-        this.priority = decision.priority();
         this.status = TaskStatus.PENDING;
-        this.ruleId = decision.ruleId();
-        this.ruleVersion = decision.ruleVersion();
-        this.reason = decision.reason();
-        this.recommendedAction = decision.recommendedAction();
+        takeDecision(decision);
         this.matchResult = match.result();
         this.differingFields = joined(match.differingFields());
         this.representative = representative;
@@ -149,6 +146,26 @@ public class Task {
         this.commune = representative.getCommune();
         this.village = representative.getVillage();
         this.previousTask = previousTask;
+    }
+
+    public void applyDecision(Decision decision) {
+        takeDecision(decision);
+    }
+
+    private void takeDecision(Decision decision) {
+        if (!decision.visitNeeded()) {
+            throw new IllegalArgumentException("A task needs a decision that asks for a visit");
+        }
+        this.type = decision.type();
+        this.priority = decision.priority();
+        this.ruleCode = decision.rule();
+        this.ruleVersion = decision.ruleVersion();
+        this.reason = decision.reason();
+        this.recommendedAction = decision.recommendedAction();
+    }
+
+    public boolean differsFrom(Decision decision) {
+        return ruleCode != decision.rule() || type != decision.type() || priority != decision.priority();
     }
 
     public void assignTo(UserAccount officer) {
@@ -171,6 +188,54 @@ public class Task {
             this.household = match.household();
         }
         return changed;
+    }
+
+    public void start() {
+        requireStatus(TaskStatus.PENDING);
+        this.status = TaskStatus.IN_PROGRESS;
+    }
+
+    public void hold(HoldReason reason) {
+        requireStatus(TaskStatus.IN_PROGRESS);
+        this.status = TaskStatus.ON_HOLD;
+        this.holdReason = reason;
+    }
+
+    public void resume() {
+        requireStatus(TaskStatus.ON_HOLD);
+        this.status = TaskStatus.IN_PROGRESS;
+        this.holdReason = null;
+    }
+
+    public void handBack() {
+        requireOpen();
+        returnToPending();
+        unassign(UnassignedReason.RETURNED_BY_OFFICER);
+    }
+
+    public void complete(TaskOutcome outcome, Task duplicateOf, OffsetDateTime at) {
+        requireOpen();
+        this.status = TaskStatus.COMPLETED;
+        this.holdReason = null;
+        this.outcome = outcome;
+        this.duplicateOf = duplicateOf;
+        this.finishedAt = at;
+    }
+
+    public boolean isOpen() {
+        return status.isOpen();
+    }
+
+    private void requireOpen() {
+        if (!status.isOpen()) {
+            throw new IllegalStateException("Task " + taskNumber + " is already completed");
+        }
+    }
+
+    private void requireStatus(TaskStatus expected) {
+        if (status != expected) {
+            throw new IllegalStateException("Task " + taskNumber + " is " + status + ", not " + expected);
+        }
     }
 
     public void returnToPending() {
@@ -219,8 +284,8 @@ public class Task {
         return outcome;
     }
 
-    public String getRuleId() {
-        return ruleId;
+    public RuleCode getRuleCode() {
+        return ruleCode;
     }
 
     public String getReason() {

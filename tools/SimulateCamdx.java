@@ -47,6 +47,9 @@ public class SimulateCamdx {
     private record Push(String source, String file, String description) {
     }
 
+    private record Client(String clientId, byte[] secret) {
+    }
+
     private record DemoOfficer(String username, String fullName, String communeCode) {
     }
 
@@ -63,13 +66,13 @@ public class SimulateCamdx {
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final String baseUrl;
-    private final byte[] pushSecret;
+    private final Map<String, Client> clients;
     private final Path mockData;
     private String token;
 
-    private SimulateCamdx(String baseUrl, String pushSecret, Path mockData) {
+    private SimulateCamdx(String baseUrl, Map<String, Client> clients, Path mockData) {
         this.baseUrl = baseUrl;
-        this.pushSecret = pushSecret.getBytes(StandardCharsets.UTF_8);
+        this.clients = clients;
         this.mockData = mockData;
     }
 
@@ -77,8 +80,10 @@ public class SimulateCamdx {
         Path envFile = Path.of(args.length > 0 ? args[0] : "backend/.env");
         Path mockData = Path.of(args.length > 1 ? args[1] : "data/mock");
         Map<String, String> env = loadEnv(envFile);
-        SimulateCamdx simulator = new SimulateCamdx("http://localhost:" + env.getOrDefault("SERVER_PORT", "8080") + "/api/v1",
-                required(env, "CAMDX_PUSH_SECRET"), mockData);
+        Map<String, Client> clients = Map.of(
+                "MLVT", new Client(required(env, "CAMDX_MLVT_CLIENT_ID"), required(env, "CAMDX_MLVT_SECRET").getBytes(StandardCharsets.UTF_8)),
+                "IDPOOR", new Client(required(env, "CAMDX_IDPOOR_CLIENT_ID"), required(env, "CAMDX_IDPOOR_SECRET").getBytes(StandardCharsets.UTF_8)));
+        SimulateCamdx simulator = new SimulateCamdx("http://localhost:" + env.getOrDefault("SERVER_PORT", "8080") + "/api/v1", clients, mockData);
         simulator.run(required(env, "BOOTSTRAP_SUPER_ADMIN_USERNAME"), required(env, "BOOTSTRAP_SUPER_ADMIN_PASSWORD"),
                 required(env, "DEMO_OFFICER_PASSWORD"));
     }
@@ -143,11 +148,13 @@ public class SimulateCamdx {
 
     private Reply push(Push push) throws Exception {
         byte[] body = Files.readAllBytes(mockData.resolve(push.file()));
+        Client client = clients.get(push.source());
         String timestamp = String.valueOf(Instant.now().getEpochSecond());
-        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/camdx/push/" + push.source()))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/camdx/push"))
                 .header("Content-Type", "application/json")
+                .header("X-Camdx-Client", client.clientId())
                 .header("X-Camdx-Timestamp", timestamp)
-                .header("X-Camdx-Signature", "sha256=" + HexFormat.of().formatHex(sign(timestamp, body)))
+                .header("X-Camdx-Signature", "sha256=" + HexFormat.of().formatHex(sign(client.secret(), timestamp, body)))
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body))
                 .build();
         return reply(http.send(request, HttpResponse.BodyHandlers.ofString()));
@@ -205,9 +212,9 @@ public class SimulateCamdx {
         return new Reply(response.statusCode(), (Map<String, Object>) parsed);
     }
 
-    private byte[] sign(String timestamp, byte[] body) throws GeneralSecurityException {
+    private static byte[] sign(byte[] secret, String timestamp, byte[] body) throws GeneralSecurityException {
         Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(pushSecret, "HmacSHA256"));
+        mac.init(new SecretKeySpec(secret, "HmacSHA256"));
         mac.update(timestamp.getBytes(StandardCharsets.UTF_8));
         mac.update((byte) '.');
         return mac.doFinal(body);

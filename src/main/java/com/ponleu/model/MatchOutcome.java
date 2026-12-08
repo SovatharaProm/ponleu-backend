@@ -10,7 +10,7 @@ public record MatchOutcome(MatchResult result, IdpoorHousehold household, List<S
         return new MatchOutcome(MatchResult.NOT_CHECKED, null, List.of());
     }
 
-    public static MatchOutcome notInIdpoor() {
-        return new MatchOutcome(MatchResult.NOT_IN_IDPOOR, null, List.of());
+    public static MatchOutcome noIdpoorData() {
+        return new MatchOutcome(MatchResult.NO_IDPOOR_DATA, null, List.of());
     }
 }

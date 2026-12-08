@@ -13,10 +13,10 @@ import java.util.List;
 
 public record IdpoorRecord(
         @NotBlank @Pattern(regexp = "^[A-Za-z0-9._-]{1,64}$") String householdId,
-        @NotNull RegistrationStatus registrationStatus,
-        @NotNull RegistrationUnit registrationUnit,
+        RegistrationStatus registrationStatus,
+        RegistrationUnit registrationUnit,
         @Valid EquityCardPayload equityCard,
-        @NotNull @Valid AssessmentPayload assessment,
+        @Valid AssessmentPayload assessment,
         @Valid AddressPayload address,
         @NotEmpty @Size(max = 30) List<@NotNull @Valid MemberPayload> members,
         @NotNull OffsetDateTime updatedAt) {

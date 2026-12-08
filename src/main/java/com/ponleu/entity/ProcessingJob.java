@@ -24,8 +24,11 @@ public class ProcessingJob {
     @Column(name = "job_type", nullable = false)
     private JobType type;
 
-    @Column(name = "mlvt_returnee_id", nullable = false)
+    @Column(name = "mlvt_returnee_id")
     private Long returneeId;
+
+    @Column(name = "submission_id")
+    private Long submissionId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
@@ -67,7 +70,7 @@ public class ProcessingJob {
     }
 
     public Long getTargetId() {
-        return returneeId;
+        return returneeId != null ? returneeId : submissionId;
     }
 
     public JobStatus getStatus() {

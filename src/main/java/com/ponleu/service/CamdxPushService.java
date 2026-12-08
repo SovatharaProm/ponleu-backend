@@ -11,6 +11,8 @@ import com.ponleu.dto.response.RejectedRecord;
 import com.ponleu.entity.CamdxTransaction;
 import com.ponleu.entity.SourceSystem;
 import com.ponleu.enums.DocumentType;
+import com.ponleu.enums.ExchangeDirection;
+import com.ponleu.enums.ExchangeOutcome;
 import com.ponleu.enums.IntakeOutcome;
 import com.ponleu.enums.SourceCode;
 import com.ponleu.exception.ApiException;
@@ -23,6 +25,7 @@ import com.ponleu.repository.CamdxTransactionRepository;
 import com.ponleu.repository.SourceSystemRepository;
 import com.ponleu.security.PushSignatureVerifier;
 import com.ponleu.util.ImageDecoder;
+import com.ponleu.util.JsonFields;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.util.ArrayList;
@@ -53,10 +56,11 @@ public class CamdxPushService {
     private final CamdxProperties properties;
     private final JsonMapper jsonMapper;
     private final Validator validator;
+    private final ExchangeLogService exchangeLogs;
 
     public CamdxPushService(SourceSystemRepository sources, CamdxTransactionRepository transactions, PushSignatureVerifier verifier,
                             ReturneeIntakeService returneeIntake, HouseholdIntakeService householdIntake, CamdxProperties properties,
-                            JsonMapper jsonMapper, Validator validator) {
+                            JsonMapper jsonMapper, Validator validator, ExchangeLogService exchangeLogs) {
         this.sources = sources;
         this.transactions = transactions;
         this.verifier = verifier;
@@ -65,18 +69,23 @@ public class CamdxPushService {
         this.properties = properties;
         this.jsonMapper = jsonMapper;
         this.validator = validator;
+        this.exchangeLogs = exchangeLogs;
     }
 
     @Transactional
-    public PushReceipt receive(String sourceCode, String timestamp, String signature, byte[] body) {
-        SourceCode code = SourceCode.parse(sourceCode).orElseThrow(() -> new ApiException(ErrorCode.SOURCE_NOT_FOUND));
+    public PushReceipt receive(String clientId, String timestamp, String signature, byte[] body) {
+        CamdxProperties.Client client = verifier.client(clientId).orElseThrow(() -> {
+            log.warn("Rejected push from unknown CamDX client");
+            return new ApiException(ErrorCode.UNKNOWN_CLIENT);
+        });
+        if (!verifier.verify(client, timestamp, signature, body)) {
+            log.warn("Rejected push from {} with a missing or invalid signature", client.clientId());
+            throw new ApiException(ErrorCode.INVALID_SIGNATURE);
+        }
+        SourceCode code = client.source();
         SourceSystem source = sources.findByCode(code.name()).orElseThrow(() -> new ApiException(ErrorCode.SOURCE_NOT_FOUND));
         if (!source.isActive()) {
             throw new ApiException(ErrorCode.SOURCE_DISABLED);
-        }
-        if (!verifier.verify(timestamp, signature, body)) {
-            log.warn("Rejected {} push with a missing or invalid signature", code);
-            throw new ApiException(ErrorCode.INVALID_SIGNATURE);
         }
         CamdxPushRequest request = parse(body);
         if (transactions.insertIfAbsent(request.transactionId(), source.getId()) == 0) {
@@ -103,8 +112,10 @@ public class CamdxPushService {
                 } else {
                     duplicates++;
                 }
+                logExchange(code, request.transactionId(), node, outcome.accepted() ? ExchangeOutcome.ACCEPTED : ExchangeOutcome.DUPLICATE);
             } catch (RecordRejectedException exception) {
                 rejected.add(new RejectedRecord(index, reference(node, code), exception.violations()));
+                logExchange(code, request.transactionId(), node, ExchangeOutcome.REJECTED);
             }
         }
         transactions.findById(request.transactionId()).orElseThrow().record(accepted, duplicates, rejected.size());
@@ -164,6 +175,10 @@ public class CamdxPushService {
                 .map(violation -> new FieldViolation(violation.getPropertyPath().toString(), violation.getMessage()))
                 .sorted(Comparator.comparing(FieldViolation::field))
                 .toList();
+    }
+
+    private void logExchange(SourceCode code, String transactionId, JsonNode node, ExchangeOutcome outcome) {
+        exchangeLogs.record(ExchangeDirection.INBOUND, code, transactionId, reference(node, code), JsonFields.names(node), outcome);
     }
 
     private static String reference(JsonNode node, SourceCode code) {

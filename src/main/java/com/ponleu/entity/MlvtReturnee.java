@@ -78,7 +78,7 @@ public class MlvtReturnee {
     private ReturnReason returnReason;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "employment_status", nullable = false)
+    @Column(name = "employment_status")
     private EmploymentStatus employmentStatus;
 
     @Column(name = "reported_province_code")
@@ -274,5 +274,17 @@ public class MlvtReturnee {
 
     public OffsetDateTime getSourceUpdatedAt() {
         return sourceUpdatedAt;
+    }
+
+    public String getReportedProvinceCode() {
+        return reportedProvinceCode;
+    }
+
+    public String getReportedDistrictCode() {
+        return reportedDistrictCode;
+    }
+
+    public String getReportedVillageCode() {
+        return reportedVillageCode;
     }
 }

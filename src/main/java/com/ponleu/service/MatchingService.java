@@ -1,12 +1,13 @@
 package com.ponleu.service;
 
+import com.ponleu.dto.response.MatchEvidence;
 import com.ponleu.entity.IdpoorHousehold;
 import com.ponleu.entity.IdpoorHouseholdMember;
 import com.ponleu.entity.MlvtReturnee;
+import com.ponleu.enums.EvidenceResult;
 import com.ponleu.enums.MatchResult;
 import com.ponleu.model.MatchOutcome;
 import com.ponleu.repository.IdpoorHouseholdMemberRepository;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -30,28 +31,43 @@ public class MatchingService {
         }
         List<IdpoorHouseholdMember> found = members.findByNationalIdHash(returnee.getNationalIdHash());
         if (found.isEmpty()) {
-            return MatchOutcome.notInIdpoor();
+            return MatchOutcome.noIdpoorData();
         }
         IdpoorHouseholdMember member = found.getFirst();
-        IdpoorHousehold household = member.getHousehold();
-        List<String> differing = new ArrayList<>();
-        if (!normalizedName(returnee.getFullNameEn()).equals(normalizedName(member.getFullNameEn()))) {
-            differing.add("fullNameEn");
+        List<String> differing = compare(returnee, member).stream()
+                .filter(evidence -> evidence.result() == EvidenceResult.DIFFERENT)
+                .map(MatchEvidence::field)
+                .toList();
+        return new MatchOutcome(differing.isEmpty() ? MatchResult.MATCHED : MatchResult.DETAILS_DIFFER, member.getHousehold(), differing);
+    }
+
+    public List<MatchEvidence> evidence(MlvtReturnee returnee, IdpoorHousehold household) {
+        if (household == null || returnee.getNationalIdHash() == null) {
+            return List.of();
         }
-        if (bothPresentAndDiffer(returnee.getDateOfBirth(), member.getDateOfBirth())) {
-            differing.add("dateOfBirth");
+        return household.getMembers().stream()
+                .filter(member -> returnee.getNationalIdHash().equals(member.getNationalIdHash()))
+                .findFirst()
+                .map(member -> compare(returnee, member))
+                .orElse(List.of());
+    }
+
+    private static List<MatchEvidence> compare(MlvtReturnee returnee, IdpoorHouseholdMember member) {
+        return List.of(
+                new MatchEvidence("nationalId", EvidenceResult.SAME),
+                new MatchEvidence("fullNameEn", result(normalizedName(returnee.getFullNameEn()), normalizedName(member.getFullNameEn()))),
+                new MatchEvidence("dateOfBirth", result(returnee.getDateOfBirth(), member.getDateOfBirth())),
+                new MatchEvidence("communeCode", result(returnee.getReportedCommuneCode(), member.getHousehold().getReportedCommuneCode())));
+    }
+
+    private static EvidenceResult result(Object mlvt, Object idpoor) {
+        if (mlvt == null || idpoor == null) {
+            return EvidenceResult.MISSING;
         }
-        if (bothPresentAndDiffer(returnee.getReportedCommuneCode(), household.getReportedCommuneCode())) {
-            differing.add("communeCode");
-        }
-        return new MatchOutcome(differing.isEmpty() ? MatchResult.MATCHED : MatchResult.DETAILS_DIFFER, household, List.copyOf(differing));
+        return Objects.equals(mlvt, idpoor) ? EvidenceResult.SAME : EvidenceResult.DIFFERENT;
     }
 
     private static String normalizedName(String name) {
-        return name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}]", "");
-    }
-
-    private static boolean bothPresentAndDiffer(Object mlvt, Object idpoor) {
-        return mlvt != null && idpoor != null && !Objects.equals(mlvt, idpoor);
+        return name == null ? null : name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}]", "");
     }
 }

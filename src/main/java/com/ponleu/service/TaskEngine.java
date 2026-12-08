@@ -60,9 +60,10 @@ public class TaskEngine {
         if (match.household() != null) {
             households.findForUpdate(match.household().getId());
         }
+        Decision decision = rules.evaluate(returnee, match, LocalDate.now(clock));
         Optional<Task> open = tasks.findOpenLinkedTo(returneeId);
         if (open.isPresent()) {
-            refresh(open.get(), returnee, match, changed);
+            refresh(open.get(), returnee, match, decision, changed);
             return;
         }
         Optional<Task> householdTask = match.household() == null ? Optional.empty() : tasks.findOpenForHousehold(match.household().getId());
@@ -72,24 +73,23 @@ public class TaskEngine {
                     "MLVT record " + returnee.getRecordId() + " from the same household linked", null);
             return;
         }
-        Optional<Decision> decision = rules.evaluate(returnee, match, LocalDate.now(clock));
         Optional<Task> latest = tasks.findLatestLinkedTo(returneeId);
-        if (decision.isEmpty() || latest.isPresent() && !needsFollowUp(latest.get(), decision.get(), changed)) {
+        if (!decision.visitNeeded() || latest.isPresent() && !needsFollowUp(latest.get(), decision, changed)) {
             latest.ifPresent(task -> noteChanges(task, returnee, changed));
             return;
         }
-        create(decision.get(), match, returnee, latest.orElse(null));
+        create(decision, match, returnee, latest.orElse(null));
     }
 
     private void create(Decision decision, MatchOutcome match, MlvtReturnee returnee, Task previous) {
         Task task = tasks.saveAndFlush(new Task(decision, match, returnee, previous));
         taskReturnees.save(new TaskReturnee(task.getId(), returnee.getId()));
-        String remarks = decision.ruleId() + " v" + decision.ruleVersion() + (previous == null ? "" : ", follow-up to " + previous.getTaskNumber());
+        String remarks = decision.rule() + " v" + decision.ruleVersion() + (previous == null ? "" : ", follow-up to " + previous.getTaskNumber());
         activities.record(task, TaskActivityAction.CREATED, remarks, null);
         assignment.autoAssign(task);
     }
 
-    private void refresh(Task task, MlvtReturnee returnee, MatchOutcome match, List<String> changed) {
+    private void refresh(Task task, MlvtReturnee returnee, MatchOutcome match, Decision decision, List<String> changed) {
         noteChanges(task, returnee, changed);
         if (!task.getRepresentative().getId().equals(returnee.getId())) {
             return;
@@ -98,6 +98,7 @@ public class TaskEngine {
         if (task.updateMatch(usable)) {
             activities.record(task, TaskActivityAction.MATCH_UPDATED, describe(match, usable), null);
         }
+        reconsider(task, decision);
         if (task.getStatus() == TaskStatus.ON_HOLD && changed.stream().anyMatch(CONTACT_FIELDS::contains)) {
             TaskStatus from = task.getStatus();
             task.returnToPending();
@@ -118,6 +119,24 @@ public class TaskEngine {
         }
     }
 
+    private void reconsider(Task task, Decision decision) {
+        if (task.getStatus() != TaskStatus.PENDING) {
+            return;
+        }
+        boolean differs = task.differsFrom(decision);
+        if (!decision.visitNeeded()) {
+            if (differs) {
+                activities.record(task, TaskActivityAction.DECISION_UPDATED,
+                        "A visit may no longer be needed: " + decision.summary() + ". " + decision.reason() + " The officer decides.", null);
+            }
+            return;
+        }
+        task.applyDecision(decision);
+        if (differs) {
+            activities.record(task, TaskActivityAction.DECISION_UPDATED, "Now " + decision.summary() + ". " + decision.reason(), null);
+        }
+    }
+
     private MatchOutcome withoutConflictingHousehold(Task task, MatchOutcome match) {
         IdpoorHousehold household = match.household();
         if (household == null) {
@@ -135,7 +154,7 @@ public class TaskEngine {
     }
 
     private static boolean needsFollowUp(Task latest, Decision decision, List<String> changed) {
-        return !latest.getRuleId().equals(decision.ruleId()) || changed.contains("returnDate");
+        return latest.getRuleCode() != decision.rule() || changed.contains("returnDate");
     }
 
     private static String describe(MatchOutcome match, MatchOutcome usable) {
@@ -143,7 +162,7 @@ public class TaskEngine {
         String text = switch (match.result()) {
             case MATCHED -> "Matched IDPoor" + household;
             case DETAILS_DIFFER -> "Matched IDPoor" + household + ", but these details differ: " + String.join(", ", match.differingFields());
-            case NOT_IN_IDPOOR -> "Not found in IDPoor";
+            case NO_IDPOOR_DATA -> "No IDPoor data received";
             case NOT_CHECKED -> "No national ID to match with IDPoor";
         };
         return usable.household() == null && match.household() != null ? text + ". That household already has another open task" : text;

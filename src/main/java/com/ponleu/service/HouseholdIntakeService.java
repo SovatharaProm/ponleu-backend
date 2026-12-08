@@ -81,16 +81,16 @@ public class HouseholdIntakeService {
     private HouseholdData toData(String transactionId, IdpoorRecord record) {
         AddressPayload address = record.address() == null ? new AddressPayload(null, null, null, null, null) : record.address();
         EquityCardPayload card = record.equityCard();
-        AssessmentPayload assessment = record.assessment();
+        AssessmentPayload assessment = record.assessment() == null ? new AssessmentPayload(null, null, null) : record.assessment();
         List<MemberData> members = record.members().stream().map(this::toMember).toList();
-        List<Object> hashed = new ArrayList<>(List.<Object>of(record.householdId(), record.registrationStatus(), record.registrationUnit(),
+        List<Object> hashed = new ArrayList<>(List.<Object>of(record.householdId(), String.valueOf(record.registrationStatus()), String.valueOf(record.registrationUnit()),
                 String.valueOf(card == null ? null : card.status()), String.valueOf(card == null ? null : card.level()),
-                String.valueOf(card == null ? null : card.expiresOn()), assessment.status(), String.valueOf(assessment.reference()),
+                String.valueOf(card == null ? null : card.expiresOn()), String.valueOf(assessment.status()), String.valueOf(assessment.reference()),
                 String.valueOf(assessment.lastAssessedOn()), String.valueOf(address.provinceCode()), String.valueOf(address.districtCode()),
                 String.valueOf(address.communeCode()), String.valueOf(address.villageCode())));
         record.members().forEach(member -> hashed.add(String.join("|", String.valueOf(member.nationalId()), String.valueOf(member.fullNameKh()),
-                member.fullNameEn(), member.sex().name(), String.valueOf(member.dateOfBirth()), member.relationshipToHead().name(),
-                String.valueOf(member.maritalStatus()), member.disability().name(), member.vitalStatus().name())));
+                member.fullNameEn(), String.valueOf(member.sex()), String.valueOf(member.dateOfBirth()), String.valueOf(member.relationshipToHead()),
+                String.valueOf(member.maritalStatus()), String.valueOf(member.disability()), String.valueOf(member.vitalStatus()))));
         return new HouseholdData(record.householdId(), transactionId, record.registrationStatus(), record.registrationUnit(),
                 card == null ? null : card.status(), card == null ? null : card.level(), card == null ? null : card.expiresOn(),
                 assessment.status(), assessment.reference(), assessment.lastAssessedOn(), address.provinceCode(), address.districtCode(),

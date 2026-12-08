@@ -3,5 +3,6 @@ package com.ponleu.enums;
 public enum SessionRevokeReason {
     LOGOUT,
     REFRESH_TOKEN_REUSED,
-    USER_DEACTIVATED
+    USER_DEACTIVATED,
+    PASSWORD_RESET
 }

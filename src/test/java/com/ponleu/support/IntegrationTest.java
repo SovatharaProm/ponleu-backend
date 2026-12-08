@@ -1,5 +1,7 @@
 package com.ponleu.support;
 
+import com.ponleu.config.CamdxProperties;
+import com.ponleu.enums.SourceCode;
 import com.ponleu.scheduler.JobRunner;
 import com.ponleu.security.PushSignatureVerifier;
 import java.io.IOException;
@@ -39,7 +41,7 @@ public abstract class IntegrationTest {
     protected JobRunner jobRunner;
 
     @Autowired
-    protected PushSignatureVerifier signatures;
+    protected CamdxProperties camdx;
 
     @Autowired
     protected Clock clock;
@@ -78,29 +80,33 @@ public abstract class IntegrationTest {
         return officerId;
     }
 
-    protected ApiClient.Response pushFile(String sourceCode, String mockFile) {
+    protected ApiClient.Response pushFile(SourceCode source, String mockFile) {
         try {
-            return pushBytes(sourceCode, Files.readAllBytes(MOCK_DATA.resolve(mockFile)), clock.instant().getEpochSecond(), true);
+            return pushBytes(client(source), Files.readAllBytes(MOCK_DATA.resolve(mockFile)), clock.instant().getEpochSecond(), true);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
     }
 
-    protected ApiClient.Response pushJson(String sourceCode, Object payload) {
-        return pushBytes(sourceCode, jsonMapper.writeValueAsBytes(payload), clock.instant().getEpochSecond(), true);
+    protected ApiClient.Response pushJson(SourceCode source, Object payload) {
+        return pushBytes(client(source), jsonMapper.writeValueAsBytes(payload), clock.instant().getEpochSecond(), true);
     }
 
-    protected ApiClient.Response pushBytes(String sourceCode, byte[] body, long epochSeconds, boolean validSignature) {
+    protected ApiClient.Response pushBytes(CamdxProperties.Client client, byte[] body, long epochSeconds, boolean validSignature) {
         String timestamp = String.valueOf(epochSeconds);
-        String signature = validSignature ? signatures.signatureHeader(timestamp, body) : "sha256=" + "00".repeat(32);
-        return api().postBytes("/api/v1/camdx/push/" + sourceCode,
-                Map.of(PushSignatureVerifier.TIMESTAMP_HEADER, timestamp, PushSignatureVerifier.SIGNATURE_HEADER, signature), body);
+        String signature = validSignature ? PushSignatureVerifier.signatureHeader(client.secret(), timestamp, body) : "sha256=" + "00".repeat(32);
+        return api().postBytes("/api/v1/camdx/push", Map.of(PushSignatureVerifier.CLIENT_HEADER, client.clientId(),
+                PushSignatureVerifier.TIMESTAMP_HEADER, timestamp, PushSignatureVerifier.SIGNATURE_HEADER, signature), body);
+    }
+
+    protected CamdxProperties.Client client(SourceCode source) {
+        return camdx.clients().stream().filter(client -> client.source() == source).findFirst().orElseThrow();
     }
 
     protected void clearCaseData() {
         jdbc.sql("""
-                TRUNCATE task_activities, task_returnees, tasks, processing_jobs, person_documents,
-                         mlvt_returnees, idpoor_household_members, idpoor_households, camdx_transactions, officer_communes
+                TRUNCATE task_activities, task_visits, submissions, task_returnees, tasks, processing_jobs, person_documents,
+                         mlvt_returnees, idpoor_household_members, idpoor_households, camdx_transactions, officer_communes, exchange_logs
                 """).update();
     }
 }

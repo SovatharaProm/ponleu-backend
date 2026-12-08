@@ -42,11 +42,11 @@ public class IdpoorHousehold {
     private String camdxTransactionId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "registration_status", nullable = false)
+    @Column(name = "registration_status")
     private RegistrationStatus registrationStatus;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "registration_unit", nullable = false)
+    @Column(name = "registration_unit")
     private RegistrationUnit registrationUnit;
 
     @Enumerated(EnumType.STRING)
@@ -61,7 +61,7 @@ public class IdpoorHousehold {
     private LocalDate cardExpiresOn;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "assessment_status", nullable = false)
+    @Column(name = "assessment_status")
     private AssessmentStatus assessmentStatus;
 
     @Column(name = "assessment_reference")
@@ -186,5 +186,17 @@ public class IdpoorHousehold {
 
     public List<IdpoorHouseholdMember> getMembers() {
         return members;
+    }
+
+    public String getReportedProvinceCode() {
+        return reportedProvinceCode;
+    }
+
+    public String getReportedDistrictCode() {
+        return reportedDistrictCode;
+    }
+
+    public String getReportedVillageCode() {
+        return reportedVillageCode;
     }
 }

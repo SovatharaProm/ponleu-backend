@@ -5,7 +5,18 @@ ponleu:
     super-admin-username: root
     super-admin-password: root-test-password
   camdx:
-    push-secret: test-only-push-secret-with-enough-length
+    clients:
+      - client-id: KH/TEST/MLVT/returnees
+        source: MLVT
+        secret: test-only-mlvt-secret-with-enough-length
+      - client-id: KH/TEST/MOP/idpoor
+        source: IDPOOR
+        secret: test-only-idpoor-secret-with-enough-length
+    outbound:
+      base-url: http://127.0.0.1:1
+      client-id: KH/TEST/PONLEU/engine
+      api-key: test-only-outbound-api-key
+      read-timeout: PT2S
   personal-data:
     secret: test-only-personal-data-secret-with-enough-length
   jobs:

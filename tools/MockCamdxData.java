@@ -80,7 +80,7 @@ public class MockCamdxData {
                 returnee("RET005", id(5), "ជា ស្រីមុំ", "Chea Srey Mom", "F", "1985-11-11", "012345605", "2026-11-25", "JOB_LOSS", "UNEMPLOYED", at("020102", "02010201", "Post Kantueu village")),
                 returnee("RET006", id(6), "គឹម សុភ័ក្ត្រ", "Kim Sopheak", "M", "1991-07-07", "012345606", "2026-11-25", "BORDER_CONFLICT", "UNEMPLOYED", at("170101", "17010101", "Prasat village")),
                 returnee("RET007", id(7), "លឹម សំណាង", "Lim Samnang", "M", "1987-02-28", "012345607", "2026-11-25", "JOB_LOSS", "UNEMPLOYED", at("170102", "17010201", "Roka village")),
-                returnee("RET008", id(8), "ទូច ស្រីពៅ", "Touch Sreypov", "F", "1996-04-04", "012345608", "2026-11-25", "CONTRACT_ENDED", "UNKNOWN", at("220101", "22010101", "Kaoh Thmei village")),
+                returnee("RET008", id(8), "ទូច ស្រីពៅ", "Touch Sreypov", "F", "1996-04-04", "012345608", "2026-11-25", "CONTRACT_ENDED", null, at("220101", "22010101", "Kaoh Thmei village")),
                 returnee("RET009", id(9), "កែវ វីរៈ", "Keo Vireak", "M", "1993-12-12", "012345609", "2026-11-25", "BORDER_CONFLICT", "UNEMPLOYED", at("220103", "22010301", "Trapeang Tav village")),
                 returnee("RET010", null, "ឆាយ សុភា", "Chhay Sophea", "F", "1995-06-15", "012345610", "2026-11-25", "JOB_LOSS", "UNEMPLOYED", at("240101", "24010101", "Pahi Tboung village")),
                 returnee("RET011", id(11), "ផាន បូរី", "Phan Borey", "M", "1989-08-08", "012345611", "2026-11-25", "BORDER_CONFLICT", "UNEMPLOYED", at("240102", "24010201", "Khlong village")),

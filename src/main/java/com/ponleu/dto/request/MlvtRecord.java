@@ -26,7 +26,7 @@ public record MlvtRecord(
         @NotNull @PastOrPresent LocalDate returnDate,
         @NotNull @Pattern(regexp = "^[A-Z]{2}$") String returnFrom,
         @NotNull ReturnReason returnReason,
-        @NotNull EmploymentStatus employmentStatus,
+        EmploymentStatus employmentStatus,
         @Valid AddressPayload address,
         @NotNull OffsetDateTime updatedAt) {
 }

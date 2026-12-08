@@ -75,9 +75,21 @@ public class UserAdminService {
             if (target.getRole() == Role.OFFICER) {
                 taskAssignment.releaseOfficer(userId, null, actor.id());
             }
+        } else if (target.getRole() == Role.OFFICER) {
+            taskAssignment.assignWaiting(officerScope.scope(userId).communeCodes(), actor.id());
         }
         audit.record(actor.id(), AuditAction.UPDATE, AuditResource.USER, userId.toString(), null, AuditOutcome.ALLOWED);
         return detail(userId);
+    }
+
+    @Transactional
+    public UserResponse resetPassword(CurrentUser actor, Long userId, String password) {
+        UserAccount target = manageable(actor, userId, AuditAction.UPDATE);
+        target.changePassword(passwordEncoder.encode(password));
+        users.flush();
+        sessions.revokeAll(userId, SessionRevokeReason.PASSWORD_RESET);
+        audit.record(actor.id(), AuditAction.UPDATE, AuditResource.USER, userId + ":PASSWORD", null, AuditOutcome.ALLOWED);
+        return UserResponse.of(target);
     }
 
     public UserAccount manageableOfficer(CurrentUser actor, Long userId, AuditAction action) {

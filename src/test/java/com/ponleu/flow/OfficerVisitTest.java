@@ -1,0 +1,222 @@
+package com.ponleu.flow;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ponleu.enums.SourceCode;
+import com.ponleu.support.ApiClient;
+import com.ponleu.support.IntegrationTest;
+import com.ponleu.support.StubMinistries;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import tools.jackson.databind.JsonNode;
+
+class OfficerVisitTest extends IntegrationTest {
+
+    private static final StubMinistries MINISTRIES = StubMinistries.start();
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0};
+
+    @DynamicPropertySource
+    static void ministries(DynamicPropertyRegistry registry) {
+        registry.add("ponleu.camdx.outbound.base-url", MINISTRIES::baseUrl);
+    }
+
+    private String rootToken;
+    private String officerToken;
+    private Long officerId;
+    private String officerUsername;
+
+    @BeforeEach
+    void setUp() {
+        clearCaseData();
+        MINISTRIES.reset();
+        rootToken = rootToken();
+        officerUsername = unique("visit");
+        officerId = createOfficer(rootToken, officerUsername, List.of("010201"));
+        officerToken = api().login(officerUsername, OFFICER_PASSWORD);
+        pushFile(SourceCode.IDPOOR, "idpoor/01-households.json");
+        pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
+        drainJobs();
+    }
+
+    @Test
+    void completesAVisitAndSendsBothMinistriesTheirUpdatedRecords() {
+        Long taskId = taskId("RET001");
+        assertThat(post(taskId, "complete").code()).isEqualTo("INVALID_TRANSITION");
+        assertThat(post(taskId, "start").data().path("status").asString()).isEqualTo("IN_PROGRESS");
+
+        JsonNode visit = api().get(path(taskId, "visit"), officerToken).data();
+        assertThat(visit.path("idpoorDataFound").asBoolean()).isTrue();
+        assertThat(visit.path("form").path("household").path("householdId").asString()).isEqualTo("HH001");
+        assertThat(visit.path("form").path("household").path("members").size()).isEqualTo(3);
+
+        Map<String, Object> form = form(visit);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> returnee = (Map<String, Object>) form.get("returnee");
+        returnee.put("employmentStatus", "EMPLOYED");
+        returnee.put("phone", "098111222");
+        members(form).add(member("100000000002", "Chan Mealea", "F", "1999-09-09", "CHILD_IN_LAW"));
+        form.put("skills", List.of(Map.of("code", "OTHER", "yearsExperience", 1)));
+        assertThat(api().put(path(taskId, "visit"), officerToken, form).code()).isEqualTo("VALIDATION_FAILED");
+        form.put("skills", List.of(Map.of("code", "PLUMBER", "yearsExperience", 3), Map.of("code", "OTHER", "otherText", "Welding")));
+        ApiClient.Response saved = api().put(path(taskId, "visit"), officerToken, form);
+        assertThat(saved.code()).isEqualTo("VISIT_SAVED");
+        assertThat(saved.data().path("warnings").size()).isEqualTo(1);
+
+        assertThat(post(taskId, "complete").code()).isEqualTo("VISIT_PHOTO_REQUIRED");
+        assertThat(api().postFile(path(taskId, "visit/photo"), officerToken, "file", "visit.jpg", "image/jpeg", "not a photo".getBytes()).code())
+                .isEqualTo("INVALID_PHOTO");
+        assertThat(api().postFile(path(taskId, "visit/photo"), officerToken, "file", "visit.jpg", "image/jpeg", JPEG).data().path("hasPhoto").asBoolean())
+                .isTrue();
+        assertThat(post(taskId, "complete").code()).isEqualTo("TASK_COMPLETED");
+        drainJobs();
+
+        JsonNode detail = api().get("/api/v1/tasks/" + taskId, officerToken).data();
+        assertThat(detail.path("status").asString()).isEqualTo("COMPLETED");
+        assertThat(detail.path("outcome").asString()).isEqualTo("VISITED");
+        assertThat(detail.path("submissions").toString()).contains("\"status\":\"SENT\"", "UPDATED_EXISTING HH001");
+        assertThat(detail.path("visit").path("hasPhoto").asBoolean()).isTrue();
+
+        assertThat(MINISTRIES.received()).hasSize(2);
+        StubMinistries.Received labour = MINISTRIES.received().stream().filter(call -> call.path().contains("mlvt")).findFirst().orElseThrow();
+        StubMinistries.Received idpoor = MINISTRIES.received().stream().filter(call -> call.path().contains("idpoor")).findFirst().orElseThrow();
+        assertThat(labour.apiKey()).isEqualTo(camdx.outbound().apiKey());
+        assertThat(labour.client()).isEqualTo(camdx.outbound().clientId());
+        assertThat(labour.body()).contains("\"recordId\":\"RET001\"", "\"employmentStatus\":\"EMPLOYED\"", "098111222", "PLUMBER", "Welding",
+                "\"field\":\"phone\"").doesNotContain("nationalIdCard", "\"photo\"");
+        assertThat(idpoor.body()).contains("\"householdId\":\"HH001\"", "Chan Mealea", "added Chan Mealea");
+
+        ApiClient.BinaryResponse photo = api().getBytes(path(taskId, "visit/photo"), officerToken);
+        assertThat(photo.status()).isEqualTo(200);
+        assertThat(photo.contentType()).isEqualTo("image/jpeg");
+        assertThat(api().getBytes(path(taskId, "visit/photo"), rootToken).status()).isEqualTo(403);
+
+        String logs = api().get("/api/v1/admin/exchange-logs", rootToken).data().toString();
+        assertThat(logs).contains("\"direction\":\"OUTBOUND\"", "\"outcome\":\"SENT\"", "\"direction\":\"INBOUND\"", "\"outcome\":\"ACCEPTED\"",
+                "address.communeCode");
+    }
+
+    @Test
+    void resendsASubmissionThatFailedEveryRetry() {
+        MINISTRIES.failing(true);
+        Long taskId = taskId("RET001");
+        post(taskId, "start");
+        api().put(path(taskId, "visit"), officerToken, form(api().get(path(taskId, "visit"), officerToken).data()));
+        api().postFile(path(taskId, "visit/photo"), officerToken, "file", "visit.jpg", "image/jpeg", JPEG);
+        post(taskId, "complete");
+        drainJobs();
+
+        JsonNode failed = api().get("/api/v1/admin/submissions", rootToken).data();
+        assertThat(failed.size()).isEqualTo(2);
+        assertThat(actions(taskId)).contains("RESULTS_FAILED");
+
+        MINISTRIES.failing(false);
+        assertThat(api().post(path(taskId, "submissions/" + failed.get(0).path("id").asLong() + "/resend"), officerToken, Map.of()).code())
+                .isEqualTo("SUBMISSION_QUEUED");
+        assertThat(api().post("/api/v1/admin/submissions/" + failed.get(1).path("id").asLong() + "/resend", rootToken, Map.of()).code())
+                .isEqualTo("SUBMISSION_QUEUED");
+        drainJobs();
+        assertThat(api().get("/api/v1/admin/submissions", rootToken).data().size()).isZero();
+        assertThat(MINISTRIES.received()).hasSize(2);
+        assertThat(api().post("/api/v1/admin/submissions/" + failed.get(1).path("id").asLong() + "/resend", rootToken, Map.of()).code())
+                .isEqualTo("SUBMISSION_NOT_FAILED");
+    }
+
+    @Test
+    void closesHandsBackAndLooksUpHouseholdsWithoutIdpoorData() {
+        Long noIdpoorData = taskId("RET020");
+        post(noIdpoorData, "start");
+        JsonNode visit = api().get(path(noIdpoorData, "visit"), officerToken).data();
+        assertThat(visit.path("idpoorDataFound").asBoolean()).isFalse();
+        assertThat(visit.path("form").path("household").path("members").size()).isEqualTo(1);
+        assertThat(api().get(path(noIdpoorData, "visit/household?householdId=HH002"), officerToken).data().path("household").path("members").size())
+                .isEqualTo(4);
+        assertThat(api().get(path(noIdpoorData, "visit/household?householdId=HH999"), officerToken).code()).isEqualTo("HOUSEHOLD_NOT_FOUND");
+
+        assertThat(api().post(path(noIdpoorData, "close"), officerToken, Map.of("outcome", "VISITED", "remarks", "x")).code()).isEqualTo("VALIDATION_FAILED");
+        assertThat(api().post(path(noIdpoorData, "close"), officerToken,
+                Map.of("outcome", "DUPLICATE", "remarks", "Same as Sok Dara", "duplicateOfTaskNumber", "TSK-99999999")).code())
+                .isEqualTo("DUPLICATE_TASK_NOT_FOUND");
+        String original = api().get("/api/v1/tasks/" + taskId("RET001"), officerToken).data().path("taskNumber").asString();
+        assertThat(api().post(path(noIdpoorData, "close"), officerToken,
+                Map.of("outcome", "DUPLICATE", "remarks", "Same as Sok Dara", "duplicateOfTaskNumber", original)).data().path("status").asString())
+                .isEqualTo("COMPLETED");
+        assertThat(api().get("/api/v1/tasks/" + noIdpoorData, officerToken).data().path("submissions").size()).isZero();
+
+        Long other = taskId("RET019");
+        post(other, "start");
+        assertThat(api().post(path(other, "hold"), officerToken, Map.of("holdReason", "CANNOT_CONTACT", "remarks", "No answer twice")).data()
+                .path("status").asString()).isEqualTo("ON_HOLD");
+        assertThat(post(other, "resume").data().path("status").asString()).isEqualTo("IN_PROGRESS");
+        JsonNode handedBack = api().post(path(other, "hand-back"), officerToken, Map.of("remarks", "Not the person in the record")).data();
+        assertThat(handedBack.path("status").asString()).isEqualTo("PENDING");
+        assertThat(handedBack.path("unassignedReason").asString()).isEqualTo("RETURNED_BY_OFFICER");
+
+        assertThat(api().post(path(taskId("RET001"), "start"), rootToken, Map.of()).status()).isEqualTo(403);
+    }
+
+    @Test
+    void showsTheDashboardAndResetsPasswords() {
+        JsonNode dashboard = api().get("/api/v1/admin/dashboard", rootToken).data();
+        assertThat(dashboard.path("returneesReceived").asInt()).isEqualTo(20);
+        assertThat(dashboard.path("householdsReceived").asInt()).isEqualTo(15);
+        assertThat(dashboard.path("returneesWithoutTicket").asInt()).isEqualTo(4);
+        assertThat(dashboard.path("ticketsByStatus").path("PENDING").asInt()).isEqualTo(15);
+
+        assertThat(api().patch("/api/v1/admin/users/" + officerId + "/password", rootToken, Map.of("password", "a-new-password-9")).code())
+                .isEqualTo("PASSWORD_RESET");
+        assertThat(api().get("/api/v1/tasks", officerToken).status()).isEqualTo(401);
+        assertThat(api().login(officerUsername, "a-new-password-9")).isNotBlank();
+    }
+
+    private Long taskId(String recordId) {
+        return jdbc.sql("""
+                        SELECT t.id FROM tasks t JOIN task_returnees tr ON tr.task_id = t.id
+                        JOIN mlvt_returnees r ON r.id = tr.mlvt_returnee_id WHERE r.record_id = :recordId
+                        ORDER BY t.id DESC LIMIT 1
+                        """).param("recordId", recordId).query(Long.class).single();
+    }
+
+    private List<String> actions(Long taskId) {
+        return jdbc.sql("SELECT action FROM task_activities WHERE task_id = :taskId ORDER BY id").param("taskId", taskId).query(String.class).list();
+    }
+
+    private ApiClient.Response post(Long taskId, String action) {
+        return api().post(path(taskId, action), officerToken, Map.of());
+    }
+
+    private static String path(Long taskId, String action) {
+        return "/api/v1/tasks/" + taskId + "/" + action;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> form(JsonNode visit) {
+        return jsonMapper.convertValue(visit.path("form"), LinkedHashMap.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> members(Map<String, Object> form) {
+        Map<String, Object> household = (Map<String, Object>) form.get("household");
+        List<Object> members = new ArrayList<>((List<Object>) household.get("members"));
+        household.put("members", members);
+        return members;
+    }
+
+    private static Map<String, Object> member(String nationalId, String fullNameEn, String sex, String dateOfBirth, String relationship) {
+        Map<String, Object> member = new LinkedHashMap<>();
+        member.put("nationalId", nationalId);
+        member.put("fullNameEn", fullNameEn);
+        member.put("sex", sex);
+        member.put("dateOfBirth", dateOfBirth);
+        member.put("relationshipToHead", relationship);
+        member.put("maritalStatus", "MARRIED");
+        member.put("disability", "NONE");
+        member.put("vitalStatus", "ALIVE");
+        return member;
+    }
+}
