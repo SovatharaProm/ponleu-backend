@@ -2,8 +2,10 @@ package com.ponleu.controller;
 
 import com.ponleu.dto.request.AreaListQuery;
 import com.ponleu.dto.request.AssignCommunesRequest;
+import com.ponleu.dto.request.TransferOfficerRequest;
 import com.ponleu.dto.response.ApiResponse;
 import com.ponleu.dto.response.CommuneAssignmentResponse;
+import com.ponleu.dto.response.OfficerTransferResponse;
 import com.ponleu.dto.response.UserDetailResponse;
 import com.ponleu.model.ListQuery;
 import com.ponleu.security.CurrentUser;
@@ -41,6 +43,11 @@ public class CommuneAssignmentController {
     @PostMapping("/users/{userId}/communes")
     public ApiResponse<UserDetailResponse> add(CurrentUser actor, @PathVariable Long userId, @Valid @RequestBody AssignCommunesRequest request) {
         return ApiResponse.ok("COMMUNES_ASSIGNED", "Communes assigned", communeAssignment.add(actor, userId, request.communeCodes()));
+    }
+
+    @PostMapping("/users/{userId}/transfer")
+    public ApiResponse<OfficerTransferResponse> transfer(CurrentUser actor, @PathVariable Long userId, @Valid @RequestBody TransferOfficerRequest request) {
+        return ApiResponse.ok("OFFICER_TRANSFERRED", "Communes and open tasks handed over", communeAssignment.transfer(actor, userId, request.toOfficerId()));
     }
 
     @DeleteMapping("/users/{userId}/communes/{communeCode}")

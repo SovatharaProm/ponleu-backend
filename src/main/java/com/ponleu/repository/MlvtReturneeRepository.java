@@ -2,6 +2,7 @@ package com.ponleu.repository;
 
 import com.ponleu.entity.MlvtReturnee;
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -27,4 +28,10 @@ public interface MlvtReturneeRepository extends JpaRepository<MlvtReturnee, Long
 
     @Query("select r from MlvtReturnee r join TaskReturnee tr on tr.id.returneeId = r.id where tr.id.taskId = :taskId order by r.recordId")
     List<MlvtReturnee> findLinkedToTask(Long taskId);
+
+    @Query("""
+            select max(r.returnDate) from MlvtReturnee r join TaskReturnee tr on tr.id.returneeId = r.id
+            where tr.id.taskId = :taskId and r.nationalIdHash = :nationalIdHash
+            """)
+    Optional<LocalDate> findLatestReturnOnTask(Long taskId, String nationalIdHash);
 }

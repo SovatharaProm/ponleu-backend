@@ -271,18 +271,18 @@ public class MockCamdxData {
         return picture;
     }
 
-    static Map<String, Object> address(Address address, boolean withText) {
+    static Map<String, Object> address(Address address, boolean withLine1) {
         if (address == null) {
             return null;
         }
         Map<String, Object> map = new LinkedHashMap<>();
+        if (withLine1) {
+            map.put("line1", address.text());
+        }
         map.put("provinceCode", address.province());
         map.put("districtCode", address.district());
         map.put("communeCode", address.commune());
         map.put("villageCode", address.village());
-        if (withText) {
-            map.put("addressText", address.text());
-        }
         return map;
     }
 

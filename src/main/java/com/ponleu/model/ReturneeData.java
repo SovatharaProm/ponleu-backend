@@ -26,7 +26,7 @@ public record ReturneeData(
         String districtCode,
         String communeCode,
         String villageCode,
-        String addressText,
+        String addressLine1,
         Commune commune,
         Village village,
         OffsetDateTime sourceUpdatedAt,

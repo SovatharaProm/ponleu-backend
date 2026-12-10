@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TaskEngine {
 
-    private static final Set<String> CONTACT_FIELDS = Set.of("phone", "addressText", "communeCode", "villageCode");
+    private static final Set<String> CONTACT_FIELDS = Set.of("phone", "line1", "communeCode", "villageCode");
 
     private final MlvtReturneeRepository returnees;
     private final IdpoorHouseholdRepository households;
@@ -35,11 +35,12 @@ public class TaskEngine {
     private final RuleEngine rules;
     private final TaskAssignmentService assignment;
     private final TaskActivityLog activities;
+    private final AdvisoryLock locks;
     private final Clock clock;
 
     public TaskEngine(MlvtReturneeRepository returnees, IdpoorHouseholdRepository households, TaskRepository tasks,
                       TaskReturneeRepository taskReturnees, MatchingService matcher, RuleEngine rules, TaskAssignmentService assignment,
-                      TaskActivityLog activities, Clock clock) {
+                      TaskActivityLog activities, AdvisoryLock locks, Clock clock) {
         this.returnees = returnees;
         this.households = households;
         this.tasks = tasks;
@@ -48,6 +49,7 @@ public class TaskEngine {
         this.rules = rules;
         this.assignment = assignment;
         this.activities = activities;
+        this.locks = locks;
         this.clock = clock;
     }
 
@@ -55,6 +57,9 @@ public class TaskEngine {
     public void process(Long returneeId) {
         MlvtReturnee returnee = returnees.findForUpdate(returneeId)
                 .orElseThrow(() -> new IllegalStateException("Returnee " + returneeId + " no longer exists"));
+        if (returnee.getNationalIdHash() != null) {
+            locks.acquire("person:" + returnee.getNationalIdHash());
+        }
         List<String> changed = returnee.takeChangedFields();
         MatchOutcome match = matcher.match(returnee);
         if (match.household() != null) {
@@ -66,19 +71,43 @@ public class TaskEngine {
             refresh(open.get(), returnee, match, decision, changed);
             return;
         }
+        Optional<Task> earlier = returnee.getNationalIdHash() == null ? Optional.empty()
+                : tasks.findLatestForPerson(returnee.getNationalIdHash(), returneeId);
+        if (earlier.isPresent() && earlier.get().getStatus() != TaskStatus.COMPLETED) {
+            link(earlier.get(), returnee, "has the same national ID as a record on this task; linked, no second task");
+            return;
+        }
         Optional<Task> householdTask = match.household() == null ? Optional.empty() : tasks.findOpenForHousehold(match.household().getId());
         if (householdTask.isPresent()) {
-            taskReturnees.save(new TaskReturnee(householdTask.get().getId(), returnee.getId()));
-            activities.record(householdTask.get(), TaskActivityAction.RECORD_LINKED,
-                    "MLVT record " + returnee.getRecordId() + " from the same household linked", null);
+            link(householdTask.get(), returnee, "from the same household linked");
             return;
         }
         Optional<Task> latest = tasks.findLatestLinkedTo(returneeId);
+        if (latest.isEmpty() && earlier.isPresent()) {
+            Task previous = earlier.get();
+            if (decision.visitNeeded() && (previous.getRuleCode() != decision.rule() || returnedAgain(previous, returnee))) {
+                create(decision, match, returnee, previous);
+            } else {
+                link(previous, returnee, "has the same national ID and return as a record on this task; linked, no new visit");
+            }
+            return;
+        }
         if (!decision.visitNeeded() || latest.isPresent() && !needsFollowUp(latest.get(), decision, changed)) {
             latest.ifPresent(task -> noteChanges(task, returnee, changed));
             return;
         }
         create(decision, match, returnee, latest.orElse(null));
+    }
+
+    private void link(Task task, MlvtReturnee returnee, String reason) {
+        taskReturnees.save(new TaskReturnee(task.getId(), returnee.getId()));
+        activities.record(task, TaskActivityAction.RECORD_LINKED, "MLVT record " + returnee.getRecordId() + " " + reason, null);
+    }
+
+    private boolean returnedAgain(Task previous, MlvtReturnee returnee) {
+        return returnees.findLatestReturnOnTask(previous.getId(), returnee.getNationalIdHash())
+                .map(visited -> returnee.getReturnDate().isAfter(visited))
+                .orElse(true);
     }
 
     private void create(Decision decision, MatchOutcome match, MlvtReturnee returnee, Task previous) {

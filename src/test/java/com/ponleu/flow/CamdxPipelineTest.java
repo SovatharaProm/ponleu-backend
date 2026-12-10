@@ -72,6 +72,8 @@ class CamdxPipelineTest extends IntegrationTest {
         assertThat(count("SELECT count(*) FROM tasks")).isEqualTo(15);
         assertThat(count("SELECT count(*) FROM task_returnees")).isEqualTo(16);
         assertThat(count("SELECT count(*) FROM person_documents")).isEqualTo(57);
+        assertThat(jdbc.sql("SELECT file_name FROM images").query(String.class).list()).hasSize(57)
+                .allSatisfy(fileName -> assertThat(imageFile(fileName)).isRegularFile());
         assertThat(openTasksOf(officerOf.get("010201")) + openTasksOf(secondOfficerOf010201)).isEqualTo(3);
         assertThat(openTasksOf(officerOf.get("010201"))).isPositive();
         assertThat(openTasksOf(secondOfficerOf010201)).isPositive();
@@ -92,6 +94,7 @@ class CamdxPipelineTest extends IntegrationTest {
         assertTask("RET007", "REASSESSMENT", "URGENT", "DETAILS_DIFFER", "170101", null);
         assertThat(task("RET007").differingFields()).isEqualTo("communeCode");
         assertTask("RET004", "REASSESSMENT", "MEDIUM", "MATCHED", "020101", null);
+        assertThat(count("SELECT count(*) FROM images")).isEqualTo(count("SELECT count(*) FROM person_documents"));
 
         ApiClient.Response replay = pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         assertThat(replay.status()).isEqualTo(200);

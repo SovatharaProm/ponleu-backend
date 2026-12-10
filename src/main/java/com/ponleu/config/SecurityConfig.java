@@ -45,6 +45,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, TOKEN_ENDPOINTS.toArray(String[]::new)).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/camdx/push").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/users/*/transfer").hasAuthority(Permission.USER_MANAGE.name())
                         .requestMatchers("/api/v1/commune-assignments", "/api/v1/users/*/communes", "/api/v1/users/*/communes/**")
                         .hasAuthority(Permission.COMMUNE_ASSIGN.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/users", "/api/v1/users/**").hasAuthority(Permission.USER_VIEW.name())

@@ -24,6 +24,7 @@ public enum ErrorCode {
     USERNAME_TAKEN(HttpStatus.CONFLICT, "Username is already taken"),
     NOT_AN_OFFICER(HttpStatus.CONFLICT, "Communes and tasks can only be assigned to active officers"),
     OFFICER_NOT_IN_COMMUNE(HttpStatus.CONFLICT, "The officer does not cover the task's commune"),
+    TRANSFER_TO_SAME_OFFICER(HttpStatus.CONFLICT, "Choose another officer to take over"),
     TASK_COMPLETED(HttpStatus.CONFLICT, "The task is already completed"),
     NOT_YOUR_TASK(HttpStatus.FORBIDDEN, "Only the officer assigned to this task can do this"),
     INVALID_TRANSITION(HttpStatus.CONFLICT, "This action is not possible in the task's current status"),

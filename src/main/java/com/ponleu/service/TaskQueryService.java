@@ -20,6 +20,7 @@ import com.ponleu.entity.Commune;
 import com.ponleu.entity.District;
 import com.ponleu.entity.IdpoorHousehold;
 import com.ponleu.entity.IdpoorHouseholdMember;
+import com.ponleu.entity.Image;
 import com.ponleu.entity.MlvtReturnee;
 import com.ponleu.entity.PersonDocument;
 import com.ponleu.entity.Task;
@@ -45,7 +46,6 @@ import com.ponleu.repository.TaskVisitRepository;
 import com.ponleu.repository.UserRepository;
 import com.ponleu.rule.HouseholdProfile;
 import com.ponleu.security.CurrentUser;
-import com.ponleu.security.PersonalDataProtector;
 import com.ponleu.security.TaskActionPolicy;
 import com.ponleu.util.Masking;
 import com.ponleu.util.Watermark;
@@ -75,7 +75,7 @@ public class TaskQueryService {
     private final TaskActivityRepository activities;
     private final UserRepository users;
     private final OfficerScopeService officerScope;
-    private final PersonalDataProtector protector;
+    private final ImageStore imageStore;
     private final AccessAuditLog audit;
     private final MatchingService matching;
     private final TaskVisitRepository visits;
@@ -85,7 +85,7 @@ public class TaskQueryService {
 
     public TaskQueryService(TaskRepository tasks, MlvtReturneeRepository returnees, PersonDocumentRepository documents,
                             TaskActivityRepository activities, UserRepository users, OfficerScopeService officerScope,
-                            PersonalDataProtector protector, AccessAuditLog audit, MatchingService matching,
+                            ImageStore imageStore, AccessAuditLog audit, MatchingService matching,
                             TaskVisitRepository visits, SubmissionService submissions, TaskActionPolicy actionPolicy, Clock clock) {
         this.tasks = tasks;
         this.returnees = returnees;
@@ -93,7 +93,7 @@ public class TaskQueryService {
         this.activities = activities;
         this.users = users;
         this.officerScope = officerScope;
-        this.protector = protector;
+        this.imageStore = imageStore;
         this.audit = audit;
         this.matching = matching;
         this.visits = visits;
@@ -152,9 +152,10 @@ public class TaskQueryService {
         PersonDocument document = documents.findByReturneeIdAndType(task.getRepresentative().getId(), type)
                 .orElseThrow(() -> new ApiException(ErrorCode.DOCUMENT_NOT_FOUND));
         String watermark = "CONFIDENTIAL " + task.getTaskNumber() + " " + user.fullName() + " " + WATERMARK_TIME.format(ZonedDateTime.now(clock));
-        byte[] marked = Watermark.apply(protector.decrypt(document.getContentEncrypted()), document.getContentType(), watermark);
+        Image image = document.getImage();
+        byte[] marked = Watermark.apply(imageStore.read(image), image.getContentType(), watermark);
         audit.record(user.id(), AuditAction.VIEW, AuditResource.DOCUMENT, taskId + ":" + type, task.getCommuneCode(), AuditOutcome.ALLOWED);
-        return new DocumentContent(document.getContentType(), marked);
+        return new DocumentContent(image.getContentType(), marked);
     }
 
     private Specification<Task> scope(CurrentUser user) {
@@ -185,7 +186,7 @@ public class TaskQueryService {
         Area village = task.getVillage() == null ? null : task.getVillage().toArea();
         return new TaskLocation(district == null ? null : district.getProvince().toArea(), district == null ? null : district.toArea(),
                 commune == null ? null : commune.toArea(), village, representative.getReportedCommuneCode(),
-                masked ? null : representative.getAddressText());
+                masked ? null : representative.getAddressLine1());
     }
 
     private static HouseholdResponse household(IdpoorHousehold household, MlvtReturnee representative, boolean masked, LocalDate today) {

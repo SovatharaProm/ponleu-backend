@@ -14,6 +14,7 @@ import com.ponleu.dto.response.TaskListItem;
 import com.ponleu.dto.response.VisitResponse;
 import com.ponleu.entity.IdpoorHousehold;
 import com.ponleu.entity.IdpoorHouseholdMember;
+import com.ponleu.entity.Image;
 import com.ponleu.entity.MlvtReturnee;
 import com.ponleu.entity.Task;
 import com.ponleu.entity.TaskVisit;
@@ -37,7 +38,6 @@ import com.ponleu.repository.TaskRepository;
 import com.ponleu.repository.TaskVisitRepository;
 import com.ponleu.security.CurrentUser;
 import com.ponleu.security.PersonalDataProtector;
-import com.ponleu.util.Hashing;
 import com.ponleu.util.ImageDecoder;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -70,12 +70,14 @@ public class TaskWorkService {
     private final TaskActivityLog activities;
     private final AccessAuditLog audit;
     private final PersonalDataProtector protector;
+    private final ImageStore imageStore;
     private final JsonMapper jsonMapper;
     private final Clock clock;
 
     public TaskWorkService(TaskRepository tasks, TaskVisitRepository visits, MlvtReturneeRepository returnees, IdpoorHouseholdRepository households,
                            IdpoorHouseholdMemberRepository members, OfficerScopeService officerScope, SubmissionService submissions,
-                           TaskActivityLog activities, AccessAuditLog audit, PersonalDataProtector protector, JsonMapper jsonMapper, Clock clock) {
+                           TaskActivityLog activities, AccessAuditLog audit, PersonalDataProtector protector, ImageStore imageStore,
+                           JsonMapper jsonMapper, Clock clock) {
         this.tasks = tasks;
         this.visits = visits;
         this.returnees = returnees;
@@ -86,6 +88,7 @@ public class TaskWorkService {
         this.activities = activities;
         this.audit = audit;
         this.protector = protector;
+        this.imageStore = imageStore;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
     }
@@ -180,8 +183,12 @@ public class TaskWorkService {
             created.save(write(prefill(task)), user.id(), OffsetDateTime.now(clock));
             return created;
         });
-        visit.attachPhoto(contentType, content.length, Hashing.sha256Hex(content), protector.encrypt(content));
+        Image previous = visit.getPhoto();
+        visit.attachPhoto(imageStore.save(content, contentType));
         visits.save(visit);
+        if (previous != null) {
+            imageStore.delete(previous);
+        }
         return response(task, visit, read(visit), List.of());
     }
 
@@ -197,7 +204,8 @@ public class TaskWorkService {
         TaskVisit visit = visits.findByTaskId(taskId).filter(TaskVisit::hasPhoto)
                 .orElseThrow(() -> new ApiException(ErrorCode.DOCUMENT_NOT_FOUND));
         audit.record(user.id(), AuditAction.VIEW, AuditResource.DOCUMENT, taskId + ":VISIT_PHOTO", task.getCommuneCode(), AuditOutcome.ALLOWED);
-        return new DocumentContent(visit.getPhotoContentType(), protector.decrypt(visit.getPhotoEncrypted()));
+        Image photo = visit.getPhoto();
+        return new DocumentContent(photo.getContentType(), imageStore.read(photo));
     }
 
     @Transactional(readOnly = true)
@@ -233,8 +241,8 @@ public class TaskWorkService {
     private VisitForm prefill(Task task) {
         MlvtReturnee returnee = task.getRepresentative();
         ReturneeUpdate person = new ReturneeUpdate(returnee.getNationalId(), returnee.getEmploymentStatus(), returnee.getPhone(),
-                new AddressPayload(returnee.getReportedProvinceCode(), returnee.getReportedDistrictCode(), returnee.getReportedCommuneCode(),
-                        returnee.getReportedVillageCode(), returnee.getAddressText()));
+                new AddressPayload(returnee.getAddressLine1(), returnee.getReportedProvinceCode(), returnee.getReportedDistrictCode(),
+                        returnee.getReportedCommuneCode(), returnee.getReportedVillageCode()));
         HouseholdUpdate household = task.getHousehold() == null
                 ? new HouseholdUpdate(null, List.of(new MemberPayload(returnee.getNationalId(), returnee.getFullNameKh(), returnee.getFullNameEn(),
                         returnee.getSex(), returnee.getDateOfBirth(), null, null, null, VitalStatus.ALIVE)))

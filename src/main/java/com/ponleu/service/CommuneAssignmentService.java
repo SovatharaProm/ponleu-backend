@@ -3,14 +3,17 @@ package com.ponleu.service;
 import com.ponleu.dto.request.AreaListQuery;
 import com.ponleu.dto.response.AssignedOfficer;
 import com.ponleu.dto.response.CommuneAssignmentResponse;
+import com.ponleu.dto.response.OfficerTransferResponse;
 import com.ponleu.dto.response.UserDetailResponse;
 import com.ponleu.entity.Commune;
 import com.ponleu.entity.OfficerCommune;
 import com.ponleu.entity.OfficerCommuneId;
+import com.ponleu.entity.Task;
 import com.ponleu.entity.UserAccount;
 import com.ponleu.enums.AuditAction;
 import com.ponleu.enums.AuditOutcome;
 import com.ponleu.enums.AuditResource;
+import com.ponleu.enums.TaskActivityAction;
 import com.ponleu.exception.ApiException;
 import com.ponleu.exception.ErrorCode;
 import com.ponleu.repository.OfficerCommuneRepository;
@@ -39,17 +42,19 @@ public class CommuneAssignmentService {
     private final UserAdminService userAdmin;
     private final GeographyService geography;
     private final TaskAssignmentService taskAssignment;
+    private final TaskActivityLog activities;
     private final AccessAuditLog audit;
 
     public CommuneAssignmentService(OfficerCommuneRepository officerCommunes, TaskRepository tasks, UserRepository users,
                                     UserAdminService userAdmin, GeographyService geography, TaskAssignmentService taskAssignment,
-                                    AccessAuditLog audit) {
+                                    TaskActivityLog activities, AccessAuditLog audit) {
         this.officerCommunes = officerCommunes;
         this.tasks = tasks;
         this.users = users;
         this.userAdmin = userAdmin;
         this.geography = geography;
         this.taskAssignment = taskAssignment;
+        this.activities = activities;
         this.audit = audit;
     }
 
@@ -67,6 +72,7 @@ public class CommuneAssignmentService {
                 assignments.stream()
                         .filter(assignment -> assignment.getCommuneCode().equals(commune.getCode()))
                         .map(assignment -> officers.get(assignment.getId().getOfficerId()))
+                        .filter(UserAccount::isActive)
                         .sorted(Comparator.comparing(UserAccount::getUsername))
                         .map(officer -> AssignedOfficer.of(officer, openByOfficer.getOrDefault(officer.getId(), 0L)))
                         .toList()));
@@ -91,6 +97,31 @@ public class CommuneAssignmentService {
     }
 
     @Transactional
+    public OfficerTransferResponse transfer(CurrentUser actor, Long fromOfficerId, Long toOfficerId) {
+        if (fromOfficerId.equals(toOfficerId)) {
+            throw new ApiException(ErrorCode.TRANSFER_TO_SAME_OFFICER);
+        }
+        UserAccount from = userAdmin.manageableOfficerIncludingInactive(actor, fromOfficerId, AuditAction.ASSIGN);
+        UserAccount to = userAdmin.manageableOfficer(actor, toOfficerId, AuditAction.ASSIGN);
+        List<String> communeCodes = officerCommunes.findCommuneCodes(fromOfficerId).stream().sorted().toList();
+        Set<String> covered = new HashSet<>(officerCommunes.findCommuneCodes(toOfficerId));
+        grant(actor, to, communeCodes.stream().filter(code -> !covered.contains(code)).toList());
+        List<Task> open = tasks.findOpenAssignedTo(fromOfficerId, null);
+        String remarks = "Handed over from " + from.getFullName() + " to " + to.getFullName();
+        open.forEach(task -> {
+            task.assignTo(to);
+            activities.record(task, TaskActivityAction.TRANSFERRED, remarks, actor.id());
+        });
+        tasks.flush();
+        if (from.isActive()) {
+            userAdmin.updateStatus(actor, fromOfficerId, false);
+        }
+        taskAssignment.assignWaiting(communeCodes, actor.id());
+        audit.record(actor.id(), AuditAction.ASSIGN, AuditResource.USER, fromOfficerId + ":TRANSFER:" + toOfficerId, null, AuditOutcome.ALLOWED);
+        return OfficerTransferResponse.of(from, to, communeCodes, open.size());
+    }
+
+    @Transactional
     public UserDetailResponse revoke(CurrentUser actor, Long officerId, String communeCode) {
         UserAccount officer = userAdmin.manageableOfficer(actor, officerId, AuditAction.REVOKE);
         if (!officerCommunes.existsByIdOfficerIdAndIdCommuneCode(officerId, communeCode)) {
@@ -101,6 +132,11 @@ public class CommuneAssignmentService {
     }
 
     private void add(CurrentUser actor, UserAccount officer, List<String> communeCodes) {
+        grant(actor, officer, communeCodes);
+        taskAssignment.assignWaiting(communeCodes, actor.id());
+    }
+
+    private void grant(CurrentUser actor, UserAccount officer, List<String> communeCodes) {
         if (communeCodes.isEmpty()) {
             return;
         }
@@ -108,7 +144,6 @@ public class CommuneAssignmentService {
         officerCommunes.flush();
         communeCodes.forEach(code -> audit.record(actor.id(), AuditAction.ASSIGN, AuditResource.COMMUNE_ASSIGNMENT, officer.getId().toString(),
                 code, AuditOutcome.ALLOWED));
-        taskAssignment.assignWaiting(communeCodes, actor.id());
     }
 
     private void revokeOne(CurrentUser actor, UserAccount officer, String communeCode) {

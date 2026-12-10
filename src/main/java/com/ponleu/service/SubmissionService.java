@@ -88,10 +88,8 @@ public class SubmissionService {
         IdpoorHousehold household = task.getHousehold();
         String householdId = form.household().householdId() != null ? form.household().householdId()
                 : household == null ? null : household.getHouseholdId();
-        AddressPayload address = form.returnee().address() == null ? null : new AddressPayload(form.returnee().address().provinceCode(),
-                form.returnee().address().districtCode(), form.returnee().address().communeCode(), form.returnee().address().villageCode(), null);
         IdpoorUpdateRecord idpoor = new IdpoorUpdateRecord(householdId, household == null ? null : household.getRegistrationStatus(),
-                household == null ? null : household.getRegistrationUnit(), card(household), assessment(household), address,
+                household == null ? null : household.getRegistrationUnit(), card(household), assessment(household), withoutLine1(form.returnee().address()),
                 form.household().members(), now);
         save(task, SourceCode.IDPOOR, new OutboundEnvelope<>(transactionId(SourceCode.IDPOOR, task), now, task.getTaskNumber(),
                 now.toLocalDate(), List.of(idpoor), householdChanges(household, form, householdId)));
@@ -204,6 +202,10 @@ public class SubmissionService {
                 : new AssessmentPayload(household.getAssessmentStatus(), household.getAssessmentReference(), household.getLastAssessedOn());
     }
 
+    private static AddressPayload withoutLine1(AddressPayload address) {
+        return address == null ? null : new AddressPayload(null, address.provinceCode(), address.districtCode(), address.communeCode(), address.villageCode());
+    }
+
     private static List<FieldChange> labourChanges(MlvtReturnee returnee, VisitForm form) {
         List<FieldChange> changes = new ArrayList<>();
         String reference = returnee.getRecordId();
@@ -211,11 +213,11 @@ public class SubmissionService {
         compare(changes, reference, "employmentStatus", returnee.getEmploymentStatus(), form.returnee().employmentStatus());
         compare(changes, reference, "phone", returnee.getPhone(), form.returnee().phone());
         AddressPayload address = form.returnee().address();
+        compare(changes, reference, "address.line1", returnee.getAddressLine1(), address == null ? null : address.line1());
         compare(changes, reference, "address.provinceCode", returnee.getReportedProvinceCode(), address == null ? null : address.provinceCode());
         compare(changes, reference, "address.districtCode", returnee.getReportedDistrictCode(), address == null ? null : address.districtCode());
         compare(changes, reference, "address.communeCode", returnee.getReportedCommuneCode(), address == null ? null : address.communeCode());
         compare(changes, reference, "address.villageCode", returnee.getReportedVillageCode(), address == null ? null : address.villageCode());
-        compare(changes, reference, "address.addressText", returnee.getAddressText(), address == null ? null : address.addressText());
         if (!form.skills().isEmpty()) {
             changes.add(new FieldChange(reference, "skills", null, form.skills().stream().map(SubmissionService::skill).collect(Collectors.joining(", "))));
         }

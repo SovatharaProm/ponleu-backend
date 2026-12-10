@@ -3,6 +3,7 @@ package com.ponleu.service;
 import com.ponleu.dto.request.AddressPayload;
 import com.ponleu.dto.request.MlvtRecord;
 import com.ponleu.entity.Commune;
+import com.ponleu.entity.Image;
 import com.ponleu.entity.MlvtReturnee;
 import com.ponleu.entity.PersonDocument;
 import com.ponleu.entity.Village;
@@ -35,19 +36,21 @@ public class ReturneeIntakeService {
     private final TaskRepository tasks;
     private final GeographyService geography;
     private final PersonalDataProtector protector;
+    private final ImageStore imageStore;
     private final AdvisoryLock locks;
     private final JobQueue jobs;
     private final TaskActivityLog activities;
     private final Clock clock;
 
     public ReturneeIntakeService(MlvtReturneeRepository returnees, PersonDocumentRepository documents, TaskRepository tasks,
-                                 GeographyService geography, PersonalDataProtector protector, AdvisoryLock locks, JobQueue jobs,
-                                 TaskActivityLog activities, Clock clock) {
+                                 GeographyService geography, PersonalDataProtector protector, ImageStore imageStore, AdvisoryLock locks,
+                                 JobQueue jobs, TaskActivityLog activities, Clock clock) {
         this.returnees = returnees;
         this.documents = documents;
         this.tasks = tasks;
         this.geography = geography;
         this.protector = protector;
+        this.imageStore = imageStore;
         this.locks = locks;
         this.jobs = jobs;
         this.activities = activities;
@@ -89,12 +92,12 @@ public class ReturneeIntakeService {
         List<Object> hashed = new ArrayList<>(List.<Object>of(record.recordId(), String.valueOf(nationalId), record.fullNameKh(), record.fullNameEn(),
                 record.sex(), String.valueOf(record.dateOfBirth()), String.valueOf(record.phone()), record.returnDate(), record.returnFrom(),
                 record.returnReason(), String.valueOf(record.employmentStatus()), String.valueOf(address.provinceCode()), String.valueOf(address.districtCode()),
-                String.valueOf(address.communeCode()), String.valueOf(address.villageCode()), String.valueOf(address.addressText())));
+                String.valueOf(address.communeCode()), String.valueOf(address.villageCode()), String.valueOf(address.line1())));
         images.forEach(image -> hashed.add(image.type() + ":" + image.sha256()));
         return new ReturneeData(record.recordId(), transactionId, nationalId, protector.nationalIdHash(nationalId),
                 record.fullNameKh().strip(), record.fullNameEn().strip(), record.sex(), record.dateOfBirth(), blankToNull(record.phone()),
                 record.returnDate(), record.returnFrom(), record.returnReason(), record.employmentStatus(), address.provinceCode(),
-                address.districtCode(), address.communeCode(), address.villageCode(), blankToNull(address.addressText()), commune, village,
+                address.districtCode(), address.communeCode(), address.villageCode(), blankToNull(address.line1()), commune, village,
                 record.updatedAt(), Hashing.contentHash(hashed));
     }
 
@@ -104,11 +107,15 @@ public class ReturneeIntakeService {
         for (DecodedImage image : images) {
             PersonDocument document = documents.findByReturneeIdAndType(returneeId, image.type())
                     .orElseGet(() -> new PersonDocument(returneeId, image.type()));
-            if (image.sha256().equals(document.getSha256())) {
+            if (document.holds(image.sha256())) {
                 continue;
             }
-            document.replace(image.contentType(), image.content().length, image.sha256(), protector.encrypt(image.content()), now);
+            Image previous = document.getImage();
+            document.replace(imageStore.save(image.content(), image.contentType()), now);
             documents.save(document);
+            if (previous != null) {
+                imageStore.delete(previous);
+            }
             changed.add(image.type() == DocumentType.PHOTO ? "photo" : "nationalIdCard");
         }
         return changed.stream().distinct().toList();

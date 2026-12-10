@@ -6,6 +6,10 @@ import com.ponleu.enums.SourceCode;
 import com.ponleu.support.ApiClient;
 import com.ponleu.support.IntegrationTest;
 import com.ponleu.support.StubMinistries;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -108,6 +112,25 @@ class OfficerVisitTest extends IntegrationTest {
     }
 
     @Test
+    void storesTheVisitPhotoAsAnEncryptedFileAndReplacesItOnRetake() throws IOException {
+        Long taskId = taskId("RET001");
+        post(taskId, "start");
+        api().postFile(path(taskId, "visit/photo"), officerToken, "file", "visit.jpg", "image/jpeg", JPEG);
+        String firstName = photoFileName(taskId);
+        Path first = imageFile(firstName);
+        assertThat(first).isRegularFile();
+        assertThat(new String(Files.readAllBytes(first), StandardCharsets.ISO_8859_1)).doesNotContain(new String(JPEG, StandardCharsets.ISO_8859_1));
+
+        byte[] retake = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F', 1};
+        api().postFile(path(taskId, "visit/photo"), officerToken, "file", "retake.jpg", "image/jpeg", retake);
+        assertThat(photoFileName(taskId)).isNotEqualTo(firstName);
+        assertThat(imageFile(photoFileName(taskId))).isRegularFile();
+        assertThat(first).doesNotExist();
+        assertThat(jdbc.sql("SELECT count(*) FROM images WHERE file_name = ?").param(firstName).query(Long.class).single()).isZero();
+        assertThat(api().getBytes(path(taskId, "visit/photo"), officerToken).body()).isEqualTo(retake);
+    }
+
+    @Test
     void resendsASubmissionThatFailedEveryRetry() {
         MINISTRIES.failing(true);
         Long taskId = taskId("RET001");
@@ -181,6 +204,11 @@ class OfficerVisitTest extends IntegrationTest {
                 .isEqualTo("PASSWORD_RESET");
         assertThat(api().get("/api/v1/tasks", officerToken).status()).isEqualTo(401);
         assertThat(api().login(officerUsername, "a-new-password-9")).isNotBlank();
+    }
+
+    private String photoFileName(Long taskId) {
+        return jdbc.sql("SELECT i.file_name FROM task_visits v JOIN images i ON i.id = v.photo_image_id WHERE v.task_id = ?")
+                .param(taskId).query(String.class).single();
     }
 
     private Long taskId(String recordId) {

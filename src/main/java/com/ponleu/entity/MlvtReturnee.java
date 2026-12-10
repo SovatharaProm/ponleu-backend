@@ -94,8 +94,8 @@ public class MlvtReturnee {
     private String reportedVillageCode;
 
     @Convert(converter = EncryptedStringConverter.class)
-    @Column(name = "address_text_encrypted")
-    private String addressText;
+    @Column(name = "address_line1_encrypted")
+    private String addressLine1;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "commune_code")
@@ -140,7 +140,7 @@ public class MlvtReturnee {
         compare(changed, "employmentStatus", employmentStatus, data.employmentStatus());
         compare(changed, "communeCode", reportedCommuneCode, data.communeCode());
         compare(changed, "villageCode", reportedVillageCode, data.villageCode());
-        compare(changed, "addressText", addressText, data.addressText());
+        compare(changed, "line1", addressLine1, data.addressLine1());
         apply(data);
         addPendingChanges(changed);
         return changed;
@@ -179,7 +179,7 @@ public class MlvtReturnee {
         this.reportedDistrictCode = data.districtCode();
         this.reportedCommuneCode = data.communeCode();
         this.reportedVillageCode = data.villageCode();
-        this.addressText = data.addressText();
+        this.addressLine1 = data.addressLine1();
         this.commune = data.commune();
         this.village = data.village();
         this.sourceUpdatedAt = data.sourceUpdatedAt();
@@ -256,8 +256,8 @@ public class MlvtReturnee {
         return reportedCommuneCode != null && !reportedCommuneCode.isBlank();
     }
 
-    public String getAddressText() {
-        return addressText;
+    public String getAddressLine1() {
+        return addressLine1;
     }
 
     public Commune getCommune() {
