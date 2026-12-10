@@ -2,9 +2,12 @@ package com.ponleu.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
 
@@ -32,17 +35,9 @@ public class TaskVisit {
     @Column(name = "submitted_at")
     private OffsetDateTime submittedAt;
 
-    @Column(name = "photo_content_type")
-    private String photoContentType;
-
-    @Column(name = "photo_size_bytes")
-    private Integer photoSizeBytes;
-
-    @Column(name = "photo_sha256")
-    private String photoSha256;
-
-    @Column(name = "photo_encrypted")
-    private byte[] photoEncrypted;
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "photo_image_id")
+    private Image photo;
 
     protected TaskVisit() {
     }
@@ -57,11 +52,8 @@ public class TaskVisit {
         this.savedAt = at;
     }
 
-    public void attachPhoto(String contentType, int sizeBytes, String sha256, byte[] encrypted) {
-        this.photoContentType = contentType;
-        this.photoSizeBytes = sizeBytes;
-        this.photoSha256 = sha256;
-        this.photoEncrypted = encrypted;
+    public void attachPhoto(Image photo) {
+        this.photo = photo;
     }
 
     public void submit(OffsetDateTime at) {
@@ -85,14 +77,10 @@ public class TaskVisit {
     }
 
     public boolean hasPhoto() {
-        return photoEncrypted != null;
+        return photo != null;
     }
 
-    public String getPhotoContentType() {
-        return photoContentType;
-    }
-
-    public byte[] getPhotoEncrypted() {
-        return photoEncrypted;
+    public Image getPhoto() {
+        return photo;
     }
 }

@@ -1,6 +1,7 @@
 package com.ponleu.support;
 
 import com.ponleu.config.CamdxProperties;
+import com.ponleu.config.StorageProperties;
 import com.ponleu.enums.SourceCode;
 import com.ponleu.scheduler.JobRunner;
 import com.ponleu.security.PushSignatureVerifier;
@@ -46,12 +47,19 @@ public abstract class IntegrationTest {
     @Autowired
     protected Clock clock;
 
+    @Autowired
+    private StorageProperties storage;
+
     protected ApiClient api() {
         return new ApiClient("http://127.0.0.1:" + port, jsonMapper);
     }
 
     protected String rootToken() {
         return api().login(ROOT_USERNAME, ROOT_PASSWORD);
+    }
+
+    protected Path imageFile(String fileName) {
+        return Path.of(storage.path(), "images", fileName);
     }
 
     protected static String unique(String prefix) {
@@ -105,7 +113,7 @@ public abstract class IntegrationTest {
 
     protected void clearCaseData() {
         jdbc.sql("""
-                TRUNCATE task_activities, task_visits, submissions, task_returnees, tasks, processing_jobs, person_documents,
+                TRUNCATE task_activities, task_visits, submissions, task_returnees, tasks, processing_jobs, person_documents, images,
                          mlvt_returnees, idpoor_household_members, idpoor_households, camdx_transactions, officer_communes, exchange_logs
                 """).update();
     }

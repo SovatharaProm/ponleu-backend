@@ -57,6 +57,15 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
             """)
     Optional<Task> findLatestLinkedTo(Long returneeId);
 
+    @Query("""
+            select t from Task t
+            where exists (select 1 from TaskReturnee tr join MlvtReturnee r on r.id = tr.id.returneeId
+                          where tr.id.taskId = t.id and r.nationalIdHash = :nationalIdHash and r.id <> :returneeId)
+            order by case when t.status = com.ponleu.enums.TaskStatus.COMPLETED then 1 else 0 end, t.createdAt desc, t.id desc
+            limit 1
+            """)
+    Optional<Task> findLatestForPerson(String nationalIdHash, Long returneeId);
+
     @Query("select t from Task t where t.household.id = :householdId and t.status <> com.ponleu.enums.TaskStatus.COMPLETED")
     Optional<Task> findOpenForHousehold(Long householdId);
 

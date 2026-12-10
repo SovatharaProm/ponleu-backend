@@ -97,8 +97,16 @@ public class UserAdminService {
     }
 
     public UserAccount manageableOfficer(CurrentUser actor, Long userId, AuditAction action) {
+        UserAccount target = manageableOfficerIncludingInactive(actor, userId, action);
+        if (!target.isActive()) {
+            throw new ApiException(ErrorCode.NOT_AN_OFFICER);
+        }
+        return target;
+    }
+
+    public UserAccount manageableOfficerIncludingInactive(CurrentUser actor, Long userId, AuditAction action) {
         UserAccount target = manageable(actor, userId, action);
-        if (target.getRole() != Role.OFFICER || !target.isActive()) {
+        if (target.getRole() != Role.OFFICER) {
             throw new ApiException(ErrorCode.NOT_AN_OFFICER);
         }
         return target;
