@@ -7,7 +7,7 @@ import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties("ponleu.bootstrap")
-public record BootstrapProperties(String superAdminUsername, String superAdminPassword, String superAdminFullName) {
+public record BootstrapProperties(String superAdminUsername, String superAdminPassword, String superAdminFullName, String superAdminEmail) {
 
     private static final int MIN_PASSWORD_LENGTH = 12;
 

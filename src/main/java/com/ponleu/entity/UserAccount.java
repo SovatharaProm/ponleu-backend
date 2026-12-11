@@ -30,6 +30,12 @@ public class UserAccount {
     @Column(name = "full_name", nullable = false)
     private String fullName;
 
+    @Column(name = "email", unique = true)
+    private String email;
+
+    @Column(name = "has_temporary_password", nullable = false)
+    private boolean temporaryPassword;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     private Role role;
@@ -47,10 +53,12 @@ public class UserAccount {
     protected UserAccount() {
     }
 
-    public UserAccount(String username, String passwordHash, String fullName, Role role, Long createdBy) {
+    public UserAccount(String username, String passwordHash, boolean temporaryPassword, String fullName, String email, Role role, Long createdBy) {
         this.username = username;
         this.passwordHash = passwordHash;
+        this.temporaryPassword = temporaryPassword;
         this.fullName = fullName;
+        this.email = email;
         this.role = role;
         this.active = true;
         this.createdBy = createdBy;
@@ -72,6 +80,14 @@ public class UserAccount {
         return fullName;
     }
 
+    public String getEmail() {
+        return email;
+    }
+
+    public boolean hasTemporaryPassword() {
+        return temporaryPassword;
+    }
+
     public Role getRole() {
         return role;
     }
@@ -84,8 +100,26 @@ public class UserAccount {
         return createdAt;
     }
 
+    public void assignTemporaryPassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.temporaryPassword = true;
+    }
+
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
+        this.temporaryPassword = false;
+    }
+
+    public void rename(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public void changeEmail(String email) {
+        this.email = email;
+    }
+
+    public void changeRole(Role role) {
+        this.role = role;
     }
 
     public void changeActive(boolean active) {

@@ -136,14 +136,32 @@ public class SimulateCamdx {
         for (DemoOfficer officer : OFFICERS) {
             if (!ids.containsKey(officer.username())) {
                 Reply created = send("POST", "/users", Map.of("username", officer.username(), "fullName", officer.fullName(),
-                        "password", password, "role", "OFFICER"));
+                        "email", officer.username() + "@example.com", "role", "OFFICER"));
                 if (created.status() != 201) {
                     throw new IllegalStateException("Could not create " + officer.username() + ": " + created.code());
                 }
-                ids.put(officer.username(), ((Number) ((Map<?, ?>) created.data()).get("id")).longValue());
+                Map<?, ?> credentials = (Map<?, ?>) created.data();
+                Map<?, ?> user = (Map<?, ?>) ((Map<?, ?>) credentials.get("account")).get("user");
+                activate(officer.username(), (String) credentials.get("temporaryPassword"), password);
+                ids.put(officer.username(), ((Number) user.get("id")).longValue());
             }
         }
         return ids;
+    }
+
+    private void activate(String username, String temporaryPassword, String password) throws Exception {
+        String adminToken = token;
+        token = null;
+        try {
+            Reply login = send("POST", "/auth/login", Map.of("username", username, "password", temporaryPassword));
+            token = (String) ((Map<?, ?>) login.data()).get("access_token");
+            Reply changed = send("POST", "/auth/password", Map.of("currentPassword", temporaryPassword, "newPassword", password));
+            if (changed.status() != 200) {
+                throw new IllegalStateException("Could not set the password of " + username + ": " + changed.code());
+            }
+        } finally {
+            token = adminToken;
+        }
     }
 
     private Reply push(Push push) throws Exception {

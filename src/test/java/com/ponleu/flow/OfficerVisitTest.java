@@ -200,10 +200,12 @@ class OfficerVisitTest extends IntegrationTest {
         assertThat(api().get("/api/v1/dashboard", officerToken).status()).isEqualTo(403);
         assertThat(api().get("/api/v1/exchange-logs", officerToken).status()).isEqualTo(403);
 
-        assertThat(api().put("/api/v1/users/" + officerId + "/password", rootToken, Map.of("password", "a-new-password-9")).code())
-                .isEqualTo("PASSWORD_RESET");
+        ApiClient.Response reset = api().put("/api/v1/users/" + officerId + "/password", rootToken, Map.of());
+        assertThat(reset.code()).isEqualTo("PASSWORD_RESET");
+        assertThat(reset.data().path("account").path("user").path("mustChangePassword").asBoolean()).isTrue();
         assertThat(api().get("/api/v1/tasks", officerToken).status()).isEqualTo(401);
-        assertThat(api().login(officerUsername, "a-new-password-9")).isNotBlank();
+        String temporaryToken = api().login(officerUsername, reset.data().path("temporaryPassword").asString());
+        assertThat(api().get("/api/v1/tasks", temporaryToken).code()).isEqualTo("PASSWORD_CHANGE_REQUIRED");
     }
 
     private String photoFileName(Long taskId) {

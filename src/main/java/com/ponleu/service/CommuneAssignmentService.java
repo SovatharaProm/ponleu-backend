@@ -13,6 +13,7 @@ import com.ponleu.entity.UserAccount;
 import com.ponleu.enums.AuditAction;
 import com.ponleu.enums.AuditOutcome;
 import com.ponleu.enums.AuditResource;
+import com.ponleu.enums.Role;
 import com.ponleu.enums.TaskActivityAction;
 import com.ponleu.exception.ApiException;
 import com.ponleu.exception.ErrorCode;
@@ -72,7 +73,7 @@ public class CommuneAssignmentService {
                 assignments.stream()
                         .filter(assignment -> assignment.getCommuneCode().equals(commune.getCode()))
                         .map(assignment -> officers.get(assignment.getId().getOfficerId()))
-                        .filter(UserAccount::isActive)
+                        .filter(officer -> officer.isActive() && officer.getRole() == Role.OFFICER)
                         .sorted(Comparator.comparing(UserAccount::getUsername))
                         .map(officer -> AssignedOfficer.of(officer, openByOfficer.getOrDefault(officer.getId(), 0L)))
                         .toList()));

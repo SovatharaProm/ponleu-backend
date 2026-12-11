@@ -45,7 +45,8 @@ public class SuperAdminBootstrap implements ApplicationRunner {
             return;
         }
         String fullName = StringUtils.hasText(properties.superAdminFullName()) ? properties.superAdminFullName() : DEFAULT_FULL_NAME;
-        users.save(new UserAccount(username, passwordEncoder.encode(properties.superAdminPassword()), fullName, Role.SUPER_ADMIN, null));
+        String email = StringUtils.hasText(properties.superAdminEmail()) ? properties.superAdminEmail().trim().toLowerCase(Locale.ROOT) : null;
+        users.save(new UserAccount(username, passwordEncoder.encode(properties.superAdminPassword()), false, fullName, email, Role.SUPER_ADMIN, null));
         log.info("Created super admin {}", username);
     }
 }

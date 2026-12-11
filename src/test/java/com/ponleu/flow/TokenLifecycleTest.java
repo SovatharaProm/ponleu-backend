@@ -32,8 +32,15 @@ class TokenLifecycleTest extends IntegrationTest {
 
     private String officer() {
         String username = unique("officer");
-        createOfficer(rootToken(), username, List.of());
+        officerWithoutSessions(rootToken(), username);
         return username;
+    }
+
+    private Long officerWithoutSessions(String adminToken, String username) {
+        Long officerId = createOfficer(adminToken, username, List.of());
+        jdbc.sql("DELETE FROM refresh_tokens WHERE auth_session_id IN (" + SESSIONS_OF_USER + ")").param("username", username).update();
+        jdbc.sql("DELETE FROM auth_sessions WHERE id IN (" + SESSIONS_OF_USER + ")").param("username", username).update();
+        return officerId;
     }
 
     private static List<String> texts(JsonNode array) {
@@ -214,7 +221,7 @@ class TokenLifecycleTest extends IntegrationTest {
     void deactivatingAUserRevokesTheirSessionsForGood() {
         String root = rootToken();
         String username = unique("officer");
-        Long officerId = createOfficer(root, username, List.of());
+        Long officerId = officerWithoutSessions(root, username);
         Tokens tokens = login(username);
 
         assertThat(api().patch("/api/v1/users/" + officerId, root, Map.of("active", false)).status()).isEqualTo(200);

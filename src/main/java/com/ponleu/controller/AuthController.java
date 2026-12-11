@@ -1,5 +1,6 @@
 package com.ponleu.controller;
 
+import com.ponleu.dto.request.ChangePasswordRequest;
 import com.ponleu.dto.request.LoginRequest;
 import com.ponleu.dto.request.RefreshTokenRequest;
 import com.ponleu.dto.response.ApiResponse;
@@ -38,6 +39,11 @@ public class AuthController {
     public ApiResponse<Void> logout(@RequestBody RefreshTokenRequest request) {
         authService.logout(request.refreshToken());
         return ApiResponse.ok("LOGGED_OUT", "Logged out", null);
+    }
+
+    @PostMapping("/password")
+    public ApiResponse<TokenResponse> changePassword(CurrentUser user, @Valid @RequestBody ChangePasswordRequest request) {
+        return ApiResponse.ok("PASSWORD_CHANGED", "Password changed", authService.changePassword(user, request));
     }
 
     @GetMapping("/me")

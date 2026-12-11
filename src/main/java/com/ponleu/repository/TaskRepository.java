@@ -85,9 +85,15 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
             """)
     List<Task> findOpenAssignedTo(Long officerId, String communeCode);
 
+    @Query("""
+            select count(t) > 0 from Task t
+            where t.status <> com.ponleu.enums.TaskStatus.COMPLETED and t.assignedOfficer.id = :officerId
+            """)
+    boolean hasOpenAssignedTo(Long officerId);
+
     @Query(nativeQuery = true, value = """
             SELECT oc.officer_id FROM officer_communes oc
-            JOIN users u ON u.id = oc.officer_id AND u.is_active
+            JOIN users u ON u.id = oc.officer_id AND u.is_active AND u.role = 'OFFICER'
             WHERE oc.commune_code = :communeCode AND oc.officer_id <> :excludedOfficerId
             ORDER BY (SELECT count(*) FROM tasks t WHERE t.assigned_officer_id = oc.officer_id AND t.status <> 'COMPLETED'), oc.officer_id
             LIMIT 1
