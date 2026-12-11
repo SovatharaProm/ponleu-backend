@@ -5,12 +5,14 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.LocalDate;
@@ -31,6 +33,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
@@ -127,7 +131,7 @@ public class GenerateMockData {
         Map<String, String> env = readEnv(envFile);
         Path storage = Path.of(env.getOrDefault("STORAGE_PATH", "storage"));
         Path imageDirectory = (storage.isAbsolute() ? storage : envFile.getParent().resolve(storage)).resolve("images").normalize();
-        GenerateMockData generator = new GenerateMockData(required(env, "PERSONAL_DATA_SECRET"), bcrypt(required(env, "DEMO_OFFICER_PASSWORD")),
+        GenerateMockData generator = new GenerateMockData(required(env, "PERSONAL_DATA_SECRET"), bcrypt(required(env, "DEMO_OFFICER_PASSWORD"), envFile.getParent()),
                 imageDirectory);
         generator.writeImages();
         Path output = Path.of(args[1]);
@@ -955,19 +959,39 @@ public class GenerateMockData {
         return value;
     }
 
-    private static String bcrypt(String password) throws Exception {
-        Path repository = Path.of(System.getProperty("user.home"), ".m2", "repository", "org", "springframework", "security", "spring-security-crypto");
-        Path jar;
-        try (Stream<Path> versions = Files.list(repository)) {
-            jar = versions.map(version -> version.resolve("spring-security-crypto-" + version.getFileName() + ".jar"))
-                    .filter(Files::exists)
-                    .max(Comparator.comparing(Path::toString))
-                    .orElseThrow(() -> new IllegalStateException("spring-security-crypto not found in ~/.m2; build the backend once first"));
-        }
-        try (URLClassLoader loader = new URLClassLoader(new URL[] {jar.toUri().toURL()})) {
+    private static String bcrypt(String password, Path envDirectory) throws Exception {
+        try (URLClassLoader loader = new URLClassLoader(new URL[] {cryptoJar(envDirectory).toUri().toURL()})) {
             Class<?> bcrypt = loader.loadClass("org.springframework.security.crypto.bcrypt.BCrypt");
             Object salt = bcrypt.getMethod("gensalt").invoke(null);
             return (String) bcrypt.getMethod("hashpw", String.class, String.class).invoke(null, password, salt);
         }
+    }
+
+    private static Path cryptoJar(Path envDirectory) throws Exception {
+        Path repository = Path.of(System.getProperty("user.home"), ".m2", "repository", "org", "springframework", "security", "spring-security-crypto");
+        if (Files.isDirectory(repository)) {
+            try (Stream<Path> versions = Files.list(repository)) {
+                Path found = versions.map(version -> version.resolve("spring-security-crypto-" + version.getFileName() + ".jar"))
+                        .filter(Files::exists).max(Comparator.comparing(Path::toString)).orElse(null);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        Path engine = envDirectory.resolve("ponleu-engine.jar");
+        if (Files.exists(engine)) {
+            try (ZipFile archive = new ZipFile(engine.toFile())) {
+                ZipEntry entry = archive.stream()
+                        .filter(candidate -> candidate.getName().matches("BOOT-INF/lib/spring-security-crypto-[^/]+\\.jar"))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("spring-security-crypto is missing from " + engine));
+                Path extracted = Files.createTempFile("spring-security-crypto", ".jar");
+                extracted.toFile().deleteOnExit();
+                try (InputStream in = archive.getInputStream(entry)) {
+                    Files.copy(in, extracted, StandardCopyOption.REPLACE_EXISTING);
+                }
+                return extracted;
+            }
+        }
+        throw new IllegalStateException("No spring-security-crypto found: build the backend once, or put ponleu-engine.jar next to the env file");
     }
 }
