@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 
 @Entity
@@ -51,13 +50,11 @@ public class RefreshToken {
         return !expiresAt.isAfter(at);
     }
 
-    public boolean isReplayedOutside(Duration grace, OffsetDateTime at) {
-        return usedAt != null && usedAt.plus(grace).isBefore(at);
+    public boolean isUsed() {
+        return usedAt != null;
     }
 
     public void markUsed(OffsetDateTime at) {
-        if (usedAt == null) {
-            this.usedAt = at;
-        }
+        this.usedAt = at;
     }
 }

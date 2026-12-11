@@ -44,7 +44,6 @@ ponleu:
     jwt-secret: ${JWT_SECRET}
     access-token-ttl: PT1H
     refresh-token-ttl: PT12H
-    refresh-reuse-grace: PT30S
     refresh-token-purge-interval: PT6H
   bootstrap:
     super-admin-username: ${BOOTSTRAP_SUPER_ADMIN_USERNAME:}
