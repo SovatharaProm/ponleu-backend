@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
@@ -21,6 +22,9 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.filter.OncePerRequestFilter;
 
 public class ActiveUserFilter extends OncePerRequestFilter {
+
+    private static final String ME_PATH = "/api/v1/auth/me";
+    private static final String CHANGE_PASSWORD_PATH = "/api/v1/auth/password";
 
     private final UserRepository users;
     private final SessionService sessions;
@@ -43,12 +47,22 @@ public class ActiveUserFilter extends OncePerRequestFilter {
                 return;
             }
             UserAccount user = account.get();
+            if (user.hasTemporaryPassword() && !allowedWithTemporaryPassword(request)) {
+                errors.write(response, ErrorCode.PASSWORD_CHANGE_REQUIRED);
+                return;
+            }
             SecurityContext context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(new JwtAuthenticationToken(authentication.getToken(), authorities(user.getRole()), authentication.getName()));
             SecurityContextHolder.setContext(context);
             request.setAttribute(CurrentUser.REQUEST_ATTRIBUTE, CurrentUser.of(user));
         }
         chain.doFilter(request, response);
+    }
+
+    private static boolean allowedWithTemporaryPassword(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return HttpMethod.GET.matches(request.getMethod()) && path.equals(ME_PATH)
+                || HttpMethod.POST.matches(request.getMethod()) && path.equals(CHANGE_PASSWORD_PATH);
     }
 
     private Optional<UserAccount> activeAccount(Jwt jwt) {

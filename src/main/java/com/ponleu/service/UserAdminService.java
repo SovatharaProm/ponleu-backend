@@ -1,6 +1,5 @@
 package com.ponleu.service;
 
-import com.ponleu.dto.request.CreateUserRequest;
 import com.ponleu.dto.request.UserListQuery;
 import com.ponleu.dto.response.UserDetailResponse;
 import com.ponleu.dto.response.UserResponse;
@@ -18,7 +17,6 @@ import com.ponleu.security.CurrentUser;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,33 +26,16 @@ public class UserAdminService {
     private final UserRepository users;
     private final OfficerScopeService officerScope;
     private final TaskAssignmentService taskAssignment;
-    private final PasswordEncoder passwordEncoder;
     private final SessionService sessions;
     private final AccessAuditLog audit;
 
     public UserAdminService(UserRepository users, OfficerScopeService officerScope, TaskAssignmentService taskAssignment,
-                            PasswordEncoder passwordEncoder, SessionService sessions, AccessAuditLog audit) {
+                            SessionService sessions, AccessAuditLog audit) {
         this.users = users;
         this.officerScope = officerScope;
         this.taskAssignment = taskAssignment;
-        this.passwordEncoder = passwordEncoder;
         this.sessions = sessions;
         this.audit = audit;
-    }
-
-    @Transactional
-    public UserResponse create(CurrentUser actor, CreateUserRequest request) {
-        if (!actor.role().canManage(request.role())) {
-            audit.record(actor.id(), AuditAction.CREATE, AuditResource.USER, request.username(), null, AuditOutcome.DENIED);
-            throw new ApiException(ErrorCode.ROLE_NOT_ALLOWED);
-        }
-        if (users.existsByUsername(request.username())) {
-            throw new ApiException(ErrorCode.USERNAME_TAKEN);
-        }
-        UserAccount created = users.saveAndFlush(new UserAccount(request.username(), passwordEncoder.encode(request.password()),
-                request.fullName().trim(), request.role(), actor.id()));
-        audit.record(actor.id(), AuditAction.CREATE, AuditResource.USER, created.getId().toString(), null, AuditOutcome.ALLOWED);
-        return UserResponse.of(created);
     }
 
     @Transactional(readOnly = true)
@@ -86,16 +67,6 @@ public class UserAdminService {
         return detail(userId);
     }
 
-    @Transactional
-    public UserResponse resetPassword(CurrentUser actor, Long userId, String password) {
-        UserAccount target = manageable(actor, userId, AuditAction.UPDATE);
-        target.changePassword(passwordEncoder.encode(password));
-        users.flush();
-        sessions.revokeAll(userId, SessionRevokeReason.PASSWORD_RESET);
-        audit.record(actor.id(), AuditAction.UPDATE, AuditResource.USER, userId + ":PASSWORD", null, AuditOutcome.ALLOWED);
-        return UserResponse.of(target);
-    }
-
     public UserAccount manageableOfficer(CurrentUser actor, Long userId, AuditAction action) {
         UserAccount target = manageableOfficerIncludingInactive(actor, userId, action);
         if (!target.isActive()) {
@@ -112,7 +83,7 @@ public class UserAdminService {
         return target;
     }
 
-    private UserAccount manageable(CurrentUser actor, Long userId, AuditAction action) {
+    public UserAccount manageable(CurrentUser actor, Long userId, AuditAction action) {
         UserAccount target = find(userId);
         if (target.getId().equals(actor.id()) || !actor.role().canManage(target.getRole())) {
             audit.record(actor.id(), action, AuditResource.USER, userId.toString(), null, AuditOutcome.DENIED);

@@ -10,6 +10,7 @@ public enum Permission {
     PERSON_DATA_VIEW,
     USER_VIEW,
     USER_MANAGE,
+    ROLE_ASSIGN,
     COMMUNE_ASSIGN,
     JOB_VIEW,
     JOB_RETRY

@@ -30,21 +30,24 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    private static final Set<String> TOKEN_ENDPOINTS = Set.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout");
+    private static final Set<String> PUBLIC_AUTH_ENDPOINTS = Set.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout",
+            "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password");
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, JwtDecoder jwtDecoder, UserRepository users, SessionService sessions,
                                     SecurityErrorWriter errors) throws Exception {
         DefaultBearerTokenResolver headerResolver = new DefaultBearerTokenResolver();
-        BearerTokenResolver bearerTokens = request -> TOKEN_ENDPOINTS.contains(request.getRequestURI()) ? null : headerResolver.resolve(request);
+        BearerTokenResolver bearerTokens = request -> PUBLIC_AUTH_ENDPOINTS.contains(request.getRequestURI()) ? null : headerResolver.resolve(request);
 
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.POST, TOKEN_ENDPOINTS.toArray(String[]::new)).permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS.toArray(String[]::new)).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/camdx/push").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/password").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/roles").hasAuthority(Permission.USER_VIEW.name())
                         .requestMatchers(HttpMethod.POST, "/api/v1/users/*/transfer").hasAuthority(Permission.USER_MANAGE.name())
                         .requestMatchers("/api/v1/commune-assignments", "/api/v1/users/*/communes", "/api/v1/users/*/communes/**")
                         .hasAuthority(Permission.COMMUNE_ASSIGN.name())

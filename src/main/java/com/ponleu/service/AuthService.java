@@ -1,5 +1,6 @@
 package com.ponleu.service;
 
+import com.ponleu.dto.request.ChangePasswordRequest;
 import com.ponleu.dto.request.LoginRequest;
 import com.ponleu.dto.response.TokenResponse;
 import com.ponleu.dto.response.UserDetailResponse;
@@ -25,6 +26,7 @@ import java.util.Locale;
 import java.util.Optional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -80,6 +82,24 @@ public class AuthService {
     public void logout(String refreshToken) {
         sessions.revoke(refreshToken, SessionRevokeReason.LOGOUT).ifPresent(session -> audit.record(session.getUserId(),
                 AuditAction.LOGOUT, AuditResource.SESSION, session.getId().toString(), null, AuditOutcome.ALLOWED));
+    }
+
+    @Transactional
+    public TokenResponse changePassword(CurrentUser current, ChangePasswordRequest request) {
+        UserAccount user = users.findById(current.id()).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED));
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            audit.record(user.getId(), AuditAction.UPDATE, AuditResource.USER, user.getId() + ":PASSWORD", null, AuditOutcome.FAILED);
+            throw new ApiException(ErrorCode.CURRENT_PASSWORD_INCORRECT);
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new ApiException(ErrorCode.PASSWORD_UNCHANGED);
+        }
+        audit.record(user.getId(), AuditAction.UPDATE, AuditResource.USER, user.getId() + ":PASSWORD", null, AuditOutcome.ALLOWED);
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+        users.flush();
+        sessions.revokeAll(user.getId(), SessionRevokeReason.PASSWORD_CHANGED);
+        SessionService.OpenedSession session = sessions.open(user.getId());
+        return tokens(user, session.sessionId(), session.refreshToken(), session.endsAt());
     }
 
     public UserDetailResponse profile(CurrentUser current) {

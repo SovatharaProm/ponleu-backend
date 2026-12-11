@@ -4,10 +4,11 @@ import com.ponleu.entity.UserAccount;
 import com.ponleu.enums.Role;
 import java.time.OffsetDateTime;
 
-public record UserResponse(Long id, String username, String fullName, Role role, boolean active, OffsetDateTime createdAt) {
+public record UserResponse(Long id, String username, String fullName, String email, Role role, boolean active, boolean mustChangePassword,
+                           OffsetDateTime createdAt) {
 
     public static UserResponse of(UserAccount account) {
-        return new UserResponse(account.getId(), account.getUsername(), account.getFullName(), account.getRole(),
-                account.isActive(), account.getCreatedAt());
+        return new UserResponse(account.getId(), account.getUsername(), account.getFullName(), account.getEmail(), account.getRole(),
+                account.isActive(), account.hasTemporaryPassword(), account.getCreatedAt());
     }
 }

@@ -1,5 +1,7 @@
 package com.ponleu.support;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.ponleu.config.CamdxProperties;
 import com.ponleu.config.StorageProperties;
 import com.ponleu.enums.SourceCode;
@@ -79,13 +81,14 @@ public abstract class IntegrationTest {
     }
 
     protected Long createOfficer(String adminToken, String username, List<String> communeCodes) {
-        ApiClient.Response created = api().post("/api/v1/users", adminToken,
-                Map.of("username", username, "fullName", "Officer " + username, "password", OFFICER_PASSWORD, "role", "OFFICER"));
-        Long officerId = created.data().path("id").asLong();
-        if (!communeCodes.isEmpty()) {
-            api().put("/api/v1/users/" + officerId + "/communes", adminToken, Map.of("communeCodes", communeCodes));
-        }
-        return officerId;
+        ApiClient.Response created = api().post("/api/v1/users", adminToken, Map.of("username", username, "fullName", "Officer " + username,
+                "email", username + "@ponleu.test", "role", "OFFICER", "communeCodes", communeCodes));
+        assertThat(created.status()).as("create officer %s", username).isEqualTo(201);
+        String temporaryToken = api().login(username, created.data().path("temporaryPassword").asString());
+        ApiClient.Response changed = api().post("/api/v1/auth/password", temporaryToken,
+                Map.of("currentPassword", created.data().path("temporaryPassword").asString(), "newPassword", OFFICER_PASSWORD));
+        assertThat(changed.code()).isEqualTo("PASSWORD_CHANGED");
+        return created.data().path("account").path("user").path("id").asLong();
     }
 
     protected ApiClient.Response pushFile(SourceCode source, String mockFile) {
