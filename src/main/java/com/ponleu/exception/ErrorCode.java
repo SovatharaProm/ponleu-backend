@@ -16,7 +16,6 @@ public enum ErrorCode {
     PASSWORD_CHANGE_REQUIRED(HttpStatus.FORBIDDEN, "Change your temporary password before continuing"),
     CURRENT_PASSWORD_INCORRECT(HttpStatus.BAD_REQUEST, "The current password is not correct"),
     PASSWORD_UNCHANGED(HttpStatus.BAD_REQUEST, "Choose a password different from the current one"),
-    INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "The reset link is invalid, already used or expired"),
     NOT_FOUND(HttpStatus.NOT_FOUND, "Resource not found"),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found"),
     COMMUNE_NOT_FOUND(HttpStatus.NOT_FOUND, "Commune not found"),

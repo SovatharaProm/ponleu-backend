@@ -1,16 +1,9 @@
-spring:
-  mail:
-    host: 127.0.0.1
-    port: 1
 ponleu:
   security:
     jwt-secret: test-only-jwt-secret-with-enough-length-for-hs256
   bootstrap:
     super-admin-username: root
     super-admin-password: root-test-password
-  password-reset:
-    link-base-url: http://localhost:3000/reset-password
-    mail-from: no-reply@ponleu.test
   camdx:
     clients:
       - client-id: KH/TEST/MLVT/returnees
