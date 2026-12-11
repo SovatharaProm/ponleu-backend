@@ -5,20 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ponleu.enums.SourceCode;
 import com.ponleu.support.ApiClient;
 import com.ponleu.support.IntegrationTest;
-import com.ponleu.support.RecordingPasswordResetMailer;
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
 
 class UserAccountTest extends IntegrationTest {
-
-    @Autowired
-    private RecordingPasswordResetMailer mailer;
 
     private String rootToken;
 
@@ -129,27 +122,24 @@ class UserAccountTest extends IntegrationTest {
     }
 
     @Test
-    void sendsAResetLinkThatSetsANewPasswordOnce() {
-        String username = unique("forgot");
-        createOfficer(rootToken, username, List.of());
-        String email = username + "@ponleu.test";
-
-        assertThat(api().post("/api/v1/auth/forgot-password", null, Map.of("email", "nobody-" + email)).status()).isEqualTo(202);
-        assertThat(mailer.countTo("nobody-" + email)).isZero();
-        assertThat(api().post("/api/v1/auth/forgot-password", null, Map.of("email", email.toUpperCase())).code())
-                .isEqualTo("PASSWORD_RESET_REQUESTED");
-
-        URI link = mailer.lastLinkTo(email).orElseThrow();
-        assertThat(link.toString()).startsWith("http://localhost:3000/reset-password?token=");
-        String token = UriComponentsBuilder.fromUri(link).build().getQueryParams().getFirst("token");
+    void anAdminResetGivesATemporaryPasswordThatMustBeChangedAtLogin() {
+        String username = unique("reset");
+        Long officerId = createOfficer(rootToken, username, List.of());
         String oldToken = api().login(username, OFFICER_PASSWORD);
 
-        assertThat(api().post("/api/v1/auth/reset-password", null, Map.of("token", token, "newPassword", "reset-own-password")).code())
-                .isEqualTo("PASSWORD_RESET");
-        assertThat(api().post("/api/v1/auth/reset-password", null, Map.of("token", token, "newPassword", "another-password")).code())
-                .isEqualTo("INVALID_RESET_TOKEN");
+        ApiClient.Response reset = api().put("/api/v1/users/" + officerId + "/password", rootToken, null);
+        assertThat(reset.code()).isEqualTo("PASSWORD_RESET");
+        String temporaryPassword = reset.data().path("temporaryPassword").asString();
+        assertThat(temporaryPassword).hasSize(12);
         assertThat(api().get("/api/v1/auth/me", oldToken).status()).isEqualTo(401);
-        assertThat(api().login(username, "reset-own-password")).isNotBlank();
+
+        String temporaryToken = api().login(username, temporaryPassword);
+        assertThat(api().get("/api/v1/tasks", temporaryToken).code()).isEqualTo("PASSWORD_CHANGE_REQUIRED");
+        ApiClient.Response changed = changePassword(temporaryToken, temporaryPassword, "officer-new-password");
+        assertThat(changed.code()).isEqualTo("PASSWORD_CHANGED");
+        assertThat(api().get("/api/v1/tasks", changed.data().path("access_token").asString()).status()).isEqualTo(200);
+        assertThat(api().login(username, "officer-new-password")).isNotBlank();
+        assertThat(api().post("/api/v1/auth/forgot-password", null, Map.of("email", username + "@ponleu.test")).status()).isEqualTo(401);
     }
 
     @Test

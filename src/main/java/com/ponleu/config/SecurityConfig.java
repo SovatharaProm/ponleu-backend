@@ -30,8 +30,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    private static final Set<String> PUBLIC_AUTH_ENDPOINTS = Set.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout",
-            "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password");
+    private static final Set<String> PUBLIC_AUTH_ENDPOINTS = Set.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout");
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, JwtDecoder jwtDecoder, UserRepository users, SessionService sessions,
