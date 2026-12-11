@@ -68,7 +68,7 @@ public class SessionService {
         if (session.isRevoked() || token.isExpiredAt(now) || !now.isBefore(endsAt) || user.isEmpty()) {
             return new RefreshOutcome.Rejected();
         }
-        if (token.isReplayedOutside(properties.refreshReuseGrace(), now)) {
+        if (token.isUsed()) {
             session.revoke(SessionRevokeReason.REFRESH_TOKEN_REUSED, now);
             return new RefreshOutcome.ReuseDetected(session.getUserId(), session.getId());
         }

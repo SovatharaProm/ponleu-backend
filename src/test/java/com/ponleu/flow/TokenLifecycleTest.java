@@ -146,30 +146,10 @@ class TokenLifecycleTest extends IntegrationTest {
     }
 
     @Test
-    void parallelRefreshesWithinTheGracePeriodKeepTheSession() {
-        String username = officer();
-        Tokens first = login(username);
-
-        ApiClient.Response tabOne = refresh(first.refresh());
-        ApiClient.Response tabTwo = refresh(first.refresh());
-
-        assertThat(tabOne.status()).isEqualTo(200);
-        assertThat(tabTwo.status()).isEqualTo(200);
-        assertThat(refresh(Tokens.of(tabOne.data()).refresh()).status()).isEqualTo(200);
-        assertThat(refresh(Tokens.of(tabTwo.data()).refresh()).status()).isEqualTo(200);
-        assertThat(sessionState(username)).isEqualTo("ACTIVE");
-    }
-
-    @Test
-    void replayingARotatedRefreshTokenAfterTheGracePeriodRevokesTheWholeSession() {
+    void replayingARotatedRefreshTokenRightAwayRevokesTheWholeSession() {
         String username = officer();
         Tokens stolen = login(username);
         Tokens current = Tokens.of(refresh(stolen.refresh()).data());
-        jdbc.sql("""
-                UPDATE refresh_tokens SET issued_at = issued_at - interval '1 hour', used_at = used_at - interval '1 hour'
-                WHERE used_at IS NOT NULL AND auth_session_id IN (""" + SESSIONS_OF_USER + ")")
-                .param("username", username)
-                .update();
 
         ApiClient.Response replay = refresh(stolen.refresh());
 
