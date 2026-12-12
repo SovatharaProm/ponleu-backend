@@ -9,11 +9,12 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface OfficerCommuneRepository extends JpaRepository<OfficerCommune, OfficerCommuneId> {
 
-    @Query("select oc.id.communeCode from OfficerCommune oc where oc.id.officerId = :officerId order by oc.id.communeCode")
+    @Query("select oc.id.communeCode from OfficerCommune oc where oc.id.officerId = :officerId and oc.revokedAt is null order by oc.id.communeCode")
     List<String> findCommuneCodes(Long officerId);
 
-    @Query("select oc from OfficerCommune oc where oc.id.communeCode in :communeCodes")
+    @Query("select oc from OfficerCommune oc where oc.id.communeCode in :communeCodes and oc.revokedAt is null")
     List<OfficerCommune> findInCommunes(Collection<String> communeCodes);
 
-    boolean existsByIdOfficerIdAndIdCommuneCode(Long officerId, String communeCode);
+    @Query("select count(oc) > 0 from OfficerCommune oc where oc.id.officerId = :officerId and oc.id.communeCode = :communeCode and oc.revokedAt is null")
+    boolean covers(Long officerId, String communeCode);
 }

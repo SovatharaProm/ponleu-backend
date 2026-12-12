@@ -83,7 +83,7 @@ class TokenLifecycleTest extends IntegrationTest {
         assertThat(data.path("refresh_token").asString()).hasSize(43);
         assertThat(me(data.path("access_token").asString())).isEqualTo(200);
         assertThat(data.path("profile").path("user").path("role").asString()).isEqualTo("OFFICER");
-        assertThat(texts(data.path("profile").path("permissions"))).containsExactly("TASK_VIEW", "TASK_WORK", "PERSON_DATA_VIEW");
+        assertThat(texts(data.path("profile").path("permissions"))).containsExactly("TASK_VIEW", "TASK_WORK", "PERSON_DATA_VIEW", "OWN_STATS_VIEW");
         assertThat(data.path("profile")).isEqualTo(api().get("/api/v1/auth/me", data.path("access_token").asString()).data());
         assertThat(jdbc.sql("SELECT count(*) FROM refresh_tokens WHERE token_hash = :raw")
                 .param("raw", data.path("refresh_token").asString())

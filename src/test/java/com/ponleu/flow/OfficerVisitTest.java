@@ -43,8 +43,8 @@ class OfficerVisitTest extends IntegrationTest {
         officerUsername = unique("visit");
         officerId = createOfficer(rootToken, officerUsername, List.of("010201"));
         officerToken = api().login(officerUsername, OFFICER_PASSWORD);
-        pushFile(SourceCode.IDPOOR, "idpoor/01-households.json");
-        pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
+        ingestFile(SourceCode.IDPOOR, "idpoor/01-households.json");
+        ingestFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         drainJobs();
     }
 
@@ -98,8 +98,9 @@ class OfficerVisitTest extends IntegrationTest {
         assertThat(labour.apiKey()).isEqualTo(camdx.outbound().apiKey());
         assertThat(labour.client()).isEqualTo(camdx.outbound().clientId());
         assertThat(labour.body()).contains("\"recordId\":\"RET001\"", "\"employmentStatus\":\"EMPLOYED\"", "098111222", "PLUMBER", "Welding",
-                "\"field\":\"phone\"").doesNotContain("nationalIdCard", "\"photo\"");
-        assertThat(idpoor.body()).contains("\"householdId\":\"HH001\"", "Chan Mealea", "added Chan Mealea");
+                "\"field\":\"phone\"", "\"recordType\":\"JOB_SEEKER_PROFILE\"", "\"isco08\":\"7126\"",
+                "\"occupation\":\"Plumbers and pipe fitters\"").doesNotContain("nationalIdCard", "\"photo\"");
+        assertThat(idpoor.body()).contains("\"householdId\":\"HH001\"", "Chan Mealea", "added Chan Mealea", "\"changeType\":\"UPDATE_HOUSEHOLD\"");
 
         ApiClient.BinaryResponse photo = api().getBytes(path(taskId, "visit/photo"), officerToken);
         assertThat(photo.status()).isEqualTo(200);

@@ -1,5 +1,8 @@
 package com.ponleu.service;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import org.springframework.transaction.annotation.Propagation;
 import com.ponleu.dto.request.AreaListQuery;
 import com.ponleu.dto.response.AssignedOfficer;
 import com.ponleu.dto.response.CommuneAssignmentResponse;
@@ -44,11 +47,14 @@ public class CommuneAssignmentService {
     private final GeographyService geography;
     private final TaskAssignmentService taskAssignment;
     private final TaskActivityLog activities;
+    private static final String NO_LONGER_COVERS = "The assigned officer no longer covers this commune";
+
     private final AccessAuditLog audit;
+    private final Clock clock;
 
     public CommuneAssignmentService(OfficerCommuneRepository officerCommunes, TaskRepository tasks, UserRepository users,
                                     UserAdminService userAdmin, GeographyService geography, TaskAssignmentService taskAssignment,
-                                    TaskActivityLog activities, AccessAuditLog audit) {
+                                    TaskActivityLog activities, AccessAuditLog audit, Clock clock) {
         this.officerCommunes = officerCommunes;
         this.tasks = tasks;
         this.users = users;
@@ -57,6 +63,7 @@ public class CommuneAssignmentService {
         this.taskAssignment = taskAssignment;
         this.activities = activities;
         this.audit = audit;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -84,7 +91,7 @@ public class CommuneAssignmentService {
         UserAccount officer = userAdmin.manageableOfficer(actor, officerId, AuditAction.ASSIGN);
         Set<String> wanted = existing(communeCodes);
         Set<String> current = new HashSet<>(officerCommunes.findCommuneCodes(officerId));
-        current.stream().filter(code -> !wanted.contains(code)).sorted().forEach(code -> revokeOne(actor, officer, code));
+        current.stream().filter(code -> !wanted.contains(code)).sorted().forEach(code -> revokeOne(actor, officer, code, NO_LONGER_COVERS));
         add(actor, officer, wanted.stream().filter(code -> !current.contains(code)).toList());
         return userAdmin.detail(officerId);
     }
@@ -107,6 +114,7 @@ public class CommuneAssignmentService {
         List<String> communeCodes = officerCommunes.findCommuneCodes(fromOfficerId).stream().sorted().toList();
         Set<String> covered = new HashSet<>(officerCommunes.findCommuneCodes(toOfficerId));
         grant(actor, to, communeCodes.stream().filter(code -> !covered.contains(code)).toList());
+        taskAssignment.lockCommunes(communeCodes);
         List<Task> open = tasks.findOpenAssignedTo(fromOfficerId, null);
         String remarks = "Handed over from " + from.getFullName() + " to " + to.getFullName();
         open.forEach(task -> {
@@ -114,8 +122,9 @@ public class CommuneAssignmentService {
             activities.record(task, TaskActivityAction.TRANSFERRED, remarks, actor.id());
         });
         tasks.flush();
+        communeCodes.forEach(code -> revokeOne(actor, from, code, "The assigned officer handed over their communes"));
         if (from.isActive()) {
-            userAdmin.updateStatus(actor, fromOfficerId, false);
+            userAdmin.suspend(actor, fromOfficerId, "Handed over to " + to.getFullName());
         }
         taskAssignment.assignWaiting(communeCodes, actor.id());
         audit.record(actor.id(), AuditAction.ASSIGN, AuditResource.USER, fromOfficerId + ":TRANSFER:" + toOfficerId, null, AuditOutcome.ALLOWED);
@@ -125,10 +134,10 @@ public class CommuneAssignmentService {
     @Transactional
     public UserDetailResponse revoke(CurrentUser actor, Long officerId, String communeCode) {
         UserAccount officer = userAdmin.manageableOfficer(actor, officerId, AuditAction.REVOKE);
-        if (!officerCommunes.existsByIdOfficerIdAndIdCommuneCode(officerId, communeCode)) {
+        if (!officerCommunes.covers(officerId, communeCode)) {
             throw new ApiException(ErrorCode.COMMUNE_NOT_FOUND);
         }
-        revokeOne(actor, officer, communeCode);
+        revokeOne(actor, officer, communeCode, NO_LONGER_COVERS);
         return userAdmin.detail(officerId);
     }
 
@@ -141,15 +150,25 @@ public class CommuneAssignmentService {
         if (communeCodes.isEmpty()) {
             return;
         }
-        communeCodes.forEach(code -> officerCommunes.save(new OfficerCommune(officer.getId(), code, actor.id())));
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        communeCodes.forEach(code -> officerCommunes.findById(new OfficerCommuneId(officer.getId(), code)).ifPresentOrElse(
+                previous -> previous.restore(actor.id(), now), () -> officerCommunes.save(new OfficerCommune(officer.getId(), code, actor.id()))));
         officerCommunes.flush();
         communeCodes.forEach(code -> audit.record(actor.id(), AuditAction.ASSIGN, AuditResource.COMMUNE_ASSIGNMENT, officer.getId().toString(),
                 code, AuditOutcome.ALLOWED));
     }
 
-    private void revokeOne(CurrentUser actor, UserAccount officer, String communeCode) {
-        taskAssignment.releaseOfficer(officer.getId(), communeCode, actor.id());
-        officerCommunes.deleteById(new OfficerCommuneId(officer.getId(), communeCode));
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void revokeAll(CurrentUser actor, UserAccount officer) {
+        officerCommunes.findCommuneCodes(officer.getId()).forEach(code -> revokeOne(actor, officer, code, NO_LONGER_COVERS));
+    }
+
+    private void revokeOne(CurrentUser actor, UserAccount officer, String communeCode, String why) {
+        taskAssignment.lockCommunes(List.of(communeCode));
+        taskAssignment.releaseOfficer(officer.getId(), communeCode, actor.id(), why);
+        officerCommunes.findById(new OfficerCommuneId(officer.getId(), communeCode))
+                .filter(assignment -> !assignment.isRevoked())
+                .ifPresent(assignment -> assignment.revoke(actor.id(), OffsetDateTime.now(clock)));
         officerCommunes.flush();
         audit.record(actor.id(), AuditAction.REVOKE, AuditResource.COMMUNE_ASSIGNMENT, officer.getId().toString(), communeCode, AuditOutcome.ALLOWED);
     }

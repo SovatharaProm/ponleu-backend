@@ -1,5 +1,7 @@
 package com.ponleu.controller;
 
+import com.ponleu.dto.response.OfficerStatsResponse;
+import com.ponleu.security.CurrentUser;
 import com.ponleu.dto.response.ApiResponse;
 import com.ponleu.dto.response.DashboardResponse;
 import com.ponleu.service.DashboardService;
@@ -20,5 +22,10 @@ public class DashboardController {
     @GetMapping
     public ApiResponse<DashboardResponse> dashboard() {
         return ApiResponse.ok(dashboard.dashboard());
+    }
+
+    @GetMapping("/me")
+    public ApiResponse<OfficerStatsResponse> mine(CurrentUser actor) {
+        return ApiResponse.ok(dashboard.officer(actor.id()));
     }
 }

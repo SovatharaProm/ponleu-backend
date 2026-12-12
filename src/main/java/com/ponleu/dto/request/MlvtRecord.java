@@ -24,8 +24,8 @@ public record MlvtRecord(
         @Valid ImagePayload photo,
         @Valid NationalIdCardPayload nationalIdCard,
         @NotNull @PastOrPresent LocalDate returnDate,
-        @NotNull @Pattern(regexp = "^[A-Z]{2}$") String returnFrom,
-        @NotNull ReturnReason returnReason,
+        @Pattern(regexp = "^[A-Z]{2}$") String returnFrom,
+        ReturnReason returnReason,
         EmploymentStatus employmentStatus,
         @Valid AddressPayload address,
         @NotNull OffsetDateTime updatedAt) {

@@ -27,7 +27,12 @@ import com.ponleu.enums.Role;
 import com.ponleu.enums.RuleCode;
 import com.ponleu.enums.SessionRevokeReason;
 import com.ponleu.enums.Sex;
+import com.ponleu.enums.AreaLevel;
+import com.ponleu.enums.CommuneMatch;
+import com.ponleu.enums.ShockEventType;
 import com.ponleu.enums.SourceCode;
+import com.ponleu.enums.SyncRunStatus;
+import com.ponleu.enums.SyncTrigger;
 import com.ponleu.enums.SubmissionStatus;
 import com.ponleu.enums.TaskActivityAction;
 import com.ponleu.enums.TaskOutcome;
@@ -88,7 +93,13 @@ class EnumSchemaConsistencyTest extends IntegrationTest {
                 Arguments.of("submissions_status_check", SubmissionStatus.class),
                 Arguments.of("exchange_logs_direction_check", ExchangeDirection.class),
                 Arguments.of("exchange_logs_outcome_check", ExchangeOutcome.class),
-                Arguments.of("processing_jobs_status_check", JobStatus.class));
+                Arguments.of("processing_jobs_status_check", JobStatus.class),
+                Arguments.of("source_areas_level_check", AreaLevel.class),
+                Arguments.of("source_areas_commune_match_check", CommuneMatch.class),
+                Arguments.of("shock_events_event_type_check", ShockEventType.class),
+                Arguments.of("shock_events_commune_match_check", CommuneMatch.class),
+                Arguments.of("sync_runs_trigger_type_check", SyncTrigger.class),
+                Arguments.of("sync_runs_status_check", SyncRunStatus.class));
     }
 
     @ParameterizedTest(name = "{0} matches {1}")

@@ -19,8 +19,8 @@ class ListQueryTest extends IntegrationTest {
         clearCaseData();
         rootToken = rootToken();
         createOfficer(rootToken, unique("list"), List.of("010201", "010202"));
-        pushFile(SourceCode.IDPOOR, "idpoor/01-households.json");
-        pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
+        ingestFile(SourceCode.IDPOOR, "idpoor/01-households.json");
+        ingestFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         drainJobs();
     }
 

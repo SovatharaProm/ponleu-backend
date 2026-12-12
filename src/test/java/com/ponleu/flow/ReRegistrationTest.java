@@ -24,7 +24,7 @@ class ReRegistrationTest extends IntegrationTest {
         String officer = unique("rereg");
         createOfficer(rootToken(), officer, List.of("010201"));
         officerToken = api().login(officer, OFFICER_PASSWORD);
-        pushFile(SourceCode.IDPOOR, "idpoor/01-households.json");
+        ingestFile(SourceCode.IDPOOR, "idpoor/01-households.json");
         drainJobs();
     }
 
@@ -76,7 +76,7 @@ class ReRegistrationTest extends IntegrationTest {
     }
 
     private void push(ObjectNode record) {
-        assertThat(pushJson(SourceCode.MLVT, Map.of("transactionId", unique("TX"), "sentAt", OffsetDateTime.now(clock).toString(),
+        assertThat(ingestJson(SourceCode.MLVT, Map.of("transactionId", unique("TX"), "sentAt", OffsetDateTime.now(clock).toString(),
                 "records", List.of(record))).status()).isEqualTo(202);
         drainJobs();
     }

@@ -1,5 +1,11 @@
 package com.ponleu.service;
 
+import com.ponleu.repository.ShockEventRepository;
+import com.ponleu.model.SkillProfile;
+import com.ponleu.model.JobSeekerPreferences;
+import com.ponleu.enums.IdpoorChangeType;
+import com.ponleu.entity.ShockEvent;
+import com.ponleu.dto.request.ReturneeUpdate;
 import com.ponleu.dto.request.AddressPayload;
 import com.ponleu.dto.request.AssessmentPayload;
 import com.ponleu.dto.request.EquityCardPayload;
@@ -60,10 +66,11 @@ public class SubmissionService {
     private final JobQueue jobs;
     private final PersonalDataProtector protector;
     private final JsonMapper jsonMapper;
+    private final ShockEventRepository shockEvents;
     private final Clock clock;
 
     public SubmissionService(SubmissionRepository submissions, TaskRepository tasks, TaskActivityLog activities, ExchangeLogService exchangeLogs,
-                             JobQueue jobs, PersonalDataProtector protector, JsonMapper jsonMapper, Clock clock) {
+                             JobQueue jobs, PersonalDataProtector protector, JsonMapper jsonMapper, ShockEventRepository shockEvents, Clock clock) {
         this.submissions = submissions;
         this.tasks = tasks;
         this.activities = activities;
@@ -71,6 +78,7 @@ public class SubmissionService {
         this.jobs = jobs;
         this.protector = protector;
         this.jsonMapper = jsonMapper;
+        this.shockEvents = shockEvents;
         this.clock = clock;
     }
 
@@ -78,17 +86,24 @@ public class SubmissionService {
     public void createFor(Task task, VisitForm form) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         MlvtReturnee returnee = task.getRepresentative();
-        MlvtUpdateRecord labour = new MlvtUpdateRecord(returnee.getRecordId(), Objects.requireNonNullElse(form.returnee().nationalId(), returnee.getNationalId()),
-                returnee.getFullNameKh(), returnee.getFullNameEn(), returnee.getSex(), returnee.getDateOfBirth(), form.returnee().phone(),
-                returnee.getReturnDate(), returnee.getReturnFrom(), returnee.getReturnReason(), form.returnee().employmentStatus(),
-                form.returnee().address(), form.skills(), now);
+        ReturneeUpdate given = form.returnee();
+        Optional<ShockEvent> event = shockEvents.findFirstByReturneeIdOrderByIdDesc(returnee.getId());
+        MlvtUpdateRecord labour = new MlvtUpdateRecord(returnee.getRecordId(), MlvtUpdateRecord.JOB_SEEKER_PROFILE,
+                event.map(ShockEvent::getCamdxPersonId).orElse(null), event.map(ShockEvent::getEventType).orElse(null),
+                Objects.requireNonNullElse(given.nationalId(), returnee.getNationalId()), returnee.getFullNameKh(), returnee.getFullNameEn(),
+                returnee.getSex(), returnee.getDateOfBirth(), given.phone(), returnee.getReturnDate(),
+                Objects.requireNonNullElse(given.returnFrom(), returnee.getReturnFrom()),
+                Objects.requireNonNullElse(given.returnReason(), returnee.getReturnReason()), given.employmentStatus(),
+                given.lastJob() == null ? null : given.lastJob().isco08(), given.address(), form.skills().stream().map(SkillProfile::of).toList(),
+                JobSeekerPreferences.of(form.jobPreferences()), now);
         save(task, SourceCode.MLVT, new OutboundEnvelope<>(transactionId(SourceCode.MLVT, task), now, task.getTaskNumber(), now.toLocalDate(),
                 List.of(labour), labourChanges(returnee, form)));
 
         IdpoorHousehold household = task.getHousehold();
         String householdId = form.household().householdId() != null ? form.household().householdId()
                 : household == null ? null : household.getHouseholdId();
-        IdpoorUpdateRecord idpoor = new IdpoorUpdateRecord(householdId, household == null ? null : household.getRegistrationStatus(),
+        IdpoorUpdateRecord idpoor = new IdpoorUpdateRecord(household == null ? IdpoorChangeType.NEW_HOUSEHOLD : IdpoorChangeType.UPDATE_HOUSEHOLD,
+                householdId, household == null ? null : household.getRegistrationStatus(),
                 household == null ? null : household.getRegistrationUnit(), card(household), assessment(household), withoutLine1(form.returnee().address()),
                 form.household().members(), now);
         save(task, SourceCode.IDPOOR, new OutboundEnvelope<>(transactionId(SourceCode.IDPOOR, task), now, task.getTaskNumber(),

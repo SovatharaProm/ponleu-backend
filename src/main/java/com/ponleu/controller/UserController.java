@@ -1,5 +1,7 @@
 package com.ponleu.controller;
 
+import com.ponleu.dto.request.SuspendUserRequest;
+import com.ponleu.dto.response.UserStatusChangeResponse;
 import com.ponleu.dto.request.CreateUserRequest;
 import com.ponleu.dto.request.UpdateUserRequest;
 import com.ponleu.dto.request.UserListQuery;
@@ -52,6 +54,18 @@ public class UserController {
     @PatchMapping("/{userId}")
     public ApiResponse<UserDetailResponse> update(CurrentUser actor, @PathVariable Long userId, @Valid @RequestBody UpdateUserRequest request) {
         return ApiResponse.ok("USER_UPDATED", "User updated", userManagement.update(actor, userId, request));
+    }
+
+    @PostMapping("/{userId}/suspend")
+    public ApiResponse<UserStatusChangeResponse> suspend(CurrentUser actor, @PathVariable Long userId,
+                                                         @Valid @RequestBody(required = false) SuspendUserRequest request) {
+        return ApiResponse.ok("USER_SUSPENDED", "User suspended; their open tasks were handed on",
+                userManagement.suspend(actor, userId, request == null ? null : request.reason()));
+    }
+
+    @PostMapping("/{userId}/unsuspend")
+    public ApiResponse<UserStatusChangeResponse> unsuspend(CurrentUser actor, @PathVariable Long userId) {
+        return ApiResponse.ok("USER_UNSUSPENDED", "User can sign in again", userManagement.unsuspend(actor, userId));
     }
 
     @PutMapping("/{userId}/password")

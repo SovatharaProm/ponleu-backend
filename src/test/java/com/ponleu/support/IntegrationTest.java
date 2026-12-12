@@ -4,14 +4,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ponleu.config.CamdxProperties;
 import com.ponleu.config.StorageProperties;
+import com.ponleu.dto.request.IdpoorRecord;
+import com.ponleu.dto.request.MlvtRecord;
+import com.ponleu.dto.response.FieldViolation;
+import com.ponleu.dto.response.RejectedRecord;
 import com.ponleu.enums.SourceCode;
+import com.ponleu.model.IntakeResult;
 import com.ponleu.scheduler.JobRunner;
-import com.ponleu.security.PushSignatureVerifier;
+import com.ponleu.service.RecordIntakeService;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,7 +27,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -45,6 +55,9 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected CamdxProperties camdx;
+
+    @Autowired
+    private RecordIntakeService intake;
 
     @Autowired
     protected Clock clock;
@@ -91,32 +104,67 @@ public abstract class IntegrationTest {
         return created.data().path("account").path("user").path("id").asLong();
     }
 
-    protected ApiClient.Response pushFile(SourceCode source, String mockFile) {
+    protected String createAdmin(String rootToken, String username) {
+        ApiClient.Response created = api().post("/api/v1/users", rootToken, Map.of("username", username, "fullName", "Admin " + username,
+                "email", username + "@ponleu.test", "role", "ADMIN"));
+        assertThat(created.status()).as("create admin %s", username).isEqualTo(201);
+        String temporaryPassword = created.data().path("temporaryPassword").asString();
+        String temporaryToken = api().login(username, temporaryPassword);
+        assertThat(api().post("/api/v1/auth/password", temporaryToken, Map.of("currentPassword", temporaryPassword, "newPassword", OFFICER_PASSWORD))
+                .code()).isEqualTo("PASSWORD_CHANGED");
+        return api().login(username, OFFICER_PASSWORD);
+    }
+
+    protected ApiClient.Response ingestFile(SourceCode source, String mockFile) {
         try {
-            return pushBytes(client(source), Files.readAllBytes(MOCK_DATA.resolve(mockFile)), clock.instant().getEpochSecond(), true);
+            return ingest(source, jsonMapper.readTree(Files.readAllBytes(MOCK_DATA.resolve(mockFile))));
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
     }
 
-    protected ApiClient.Response pushJson(SourceCode source, Object payload) {
-        return pushBytes(client(source), jsonMapper.writeValueAsBytes(payload), clock.instant().getEpochSecond(), true);
+    protected ApiClient.Response ingestJson(SourceCode source, Object payload) {
+        return ingest(source, jsonMapper.valueToTree(payload));
     }
 
-    protected ApiClient.Response pushBytes(CamdxProperties.Client client, byte[] body, long epochSeconds, boolean validSignature) {
-        String timestamp = String.valueOf(epochSeconds);
-        String signature = validSignature ? PushSignatureVerifier.signatureHeader(client.secret(), timestamp, body) : "sha256=" + "00".repeat(32);
-        return api().postBytes("/api/v1/camdx/push", Map.of(PushSignatureVerifier.CLIENT_HEADER, client.clientId(),
-                PushSignatureVerifier.TIMESTAMP_HEADER, timestamp, PushSignatureVerifier.SIGNATURE_HEADER, signature), body);
-    }
-
-    protected CamdxProperties.Client client(SourceCode source) {
-        return camdx.clients().stream().filter(client -> client.source() == source).findFirst().orElseThrow();
+    private ApiClient.Response ingest(SourceCode source, JsonNode payload) {
+        String transactionId = payload.path("transactionId").asString();
+        JsonNode nodes = payload.path("records");
+        List<RejectedRecord> rejected = new ArrayList<>();
+        List<Integer> positions = new ArrayList<>();
+        List<MlvtRecord> returnees = new ArrayList<>();
+        List<IdpoorRecord> households = new ArrayList<>();
+        for (int index = 0; index < nodes.size(); index++) {
+            JsonNode node = nodes.get(index);
+            try {
+                if (source == SourceCode.MLVT) {
+                    returnees.add(jsonMapper.treeToValue(node, MlvtRecord.class));
+                } else {
+                    households.add(jsonMapper.treeToValue(node, IdpoorRecord.class));
+                }
+                positions.add(index);
+            } catch (JacksonException exception) {
+                String field = exception.getPath().stream()
+                        .map(reference -> reference.getPropertyName() == null ? String.valueOf(reference.getIndex()) : reference.getPropertyName())
+                        .reduce((parent, child) -> parent + "." + child)
+                        .orElse("record");
+                JsonNode id = node.get(source == SourceCode.MLVT ? "recordId" : "householdId");
+                rejected.add(new RejectedRecord(index, id == null ? null : id.asString(), List.of(new FieldViolation(field, "has an invalid value"))));
+            }
+        }
+        IntakeResult result = source == SourceCode.MLVT ? intake.returnees(transactionId, returnees) : intake.households(transactionId, households);
+        result.rejected().forEach(record -> rejected.add(new RejectedRecord(positions.get(record.index()), record.reference(), record.errors())));
+        rejected.sort(Comparator.comparingInt(RejectedRecord::index));
+        ObjectNode body = jsonMapper.createObjectNode();
+        body.put("code", result.alreadyProcessed() ? "TRANSACTION_ALREADY_PROCESSED" : "INTAKE_ACCEPTED");
+        body.set("data", jsonMapper.valueToTree(Map.of("transactionId", transactionId, "received", nodes.size(), "accepted", result.accepted(),
+                "duplicates", result.duplicates(), "rejected", rejected)));
+        return new ApiClient.Response(result.alreadyProcessed() ? 200 : 202, body);
     }
 
     protected void clearCaseData() {
         jdbc.sql("""
-                TRUNCATE task_activities, task_visits, submissions, task_returnees, tasks, processing_jobs, person_documents, images,
+                TRUNCATE shock_events, sync_runs, task_activities, task_visits, submissions, task_returnees, tasks, processing_jobs, person_documents, images,
                          mlvt_returnees, idpoor_household_members, idpoor_households, camdx_transactions, officer_communes, exchange_logs
                 """).update();
     }

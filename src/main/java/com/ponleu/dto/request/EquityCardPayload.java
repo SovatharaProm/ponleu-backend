@@ -5,5 +5,5 @@ import com.ponleu.enums.EquityCardStatus;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 
-public record EquityCardPayload(@NotNull EquityCardStatus status, @NotNull EquityCardLevel level, LocalDate expiresOn) {
+public record EquityCardPayload(@NotNull EquityCardStatus status, EquityCardLevel level, LocalDate expiresOn) {
 }

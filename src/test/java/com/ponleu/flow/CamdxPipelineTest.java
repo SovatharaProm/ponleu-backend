@@ -2,7 +2,6 @@ package com.ponleu.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ponleu.config.CamdxProperties;
 import com.ponleu.enums.SourceCode;
 import com.ponleu.support.ApiClient;
 import com.ponleu.support.IntegrationTest;
@@ -38,11 +37,11 @@ class CamdxPipelineTest extends IntegrationTest {
 
     @Test
     void turnsTheMinistryPushesIntoAssignedTasks() {
-        ApiClient.Response households = pushFile(SourceCode.IDPOOR, "idpoor/01-households.json");
+        ApiClient.Response households = ingestFile(SourceCode.IDPOOR, "idpoor/01-households.json");
         assertThat(households.status()).isEqualTo(202);
         assertThat(households.data().path("accepted").asInt()).isEqualTo(15);
 
-        ApiClient.Response returnees = pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
+        ApiClient.Response returnees = ingestFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         assertThat(returnees.status()).isEqualTo(202);
         assertThat(returnees.data().path("received").asInt()).isEqualTo(21);
         assertThat(returnees.data().path("accepted").asInt()).isEqualTo(20);
@@ -78,14 +77,14 @@ class CamdxPipelineTest extends IntegrationTest {
         assertThat(openTasksOf(officerOf.get("010201"))).isPositive();
         assertThat(openTasksOf(secondOfficerOf010201)).isPositive();
 
-        assertThat(pushFile(SourceCode.IDPOOR, "idpoor/02-late-household.json").status()).isEqualTo(202);
+        assertThat(ingestFile(SourceCode.IDPOOR, "idpoor/02-late-household.json").status()).isEqualTo(202);
         drainJobs();
         assertThat(task("RET009").matchResult()).isEqualTo("MATCHED");
         assertThat(task("RET009").type()).isEqualTo("REASSESSMENT");
         assertThat(task("RET009").householdId()).isEqualTo("HH009");
         assertThat(actions("RET009")).contains("MATCH_UPDATED");
 
-        ApiClient.Response updates = pushFile(SourceCode.MLVT, "mlvt/02-updates.json");
+        ApiClient.Response updates = ingestFile(SourceCode.MLVT, "mlvt/02-updates.json");
         assertThat(updates.data().path("accepted").asInt()).isEqualTo(3);
         assertThat(updates.data().path("duplicates").asInt()).isEqualTo(1);
         drainJobs();
@@ -96,7 +95,7 @@ class CamdxPipelineTest extends IntegrationTest {
         assertTask("RET004", "REASSESSMENT", "MEDIUM", "MATCHED", "020101", null);
         assertThat(count("SELECT count(*) FROM images")).isEqualTo(count("SELECT count(*) FROM person_documents"));
 
-        ApiClient.Response replay = pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
+        ApiClient.Response replay = ingestFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         assertThat(replay.status()).isEqualTo(200);
         assertThat(replay.code()).isEqualTo("TRANSACTION_ALREADY_PROCESSED");
         assertThat(count("SELECT count(*) FROM tasks")).isEqualTo(16);
@@ -104,15 +103,7 @@ class CamdxPipelineTest extends IntegrationTest {
     }
 
     @Test
-    void rejectsUnsignedPushesAndInvalidRecordsOneByOne() {
-        assertThat(pushBytes(client(SourceCode.MLVT), "{}".getBytes(), clock.instant().getEpochSecond(), false).code()).isEqualTo("INVALID_SIGNATURE");
-        assertThat(pushBytes(client(SourceCode.MLVT), "{}".getBytes(), clock.instant().getEpochSecond() - 3600, true).code()).isEqualTo("INVALID_SIGNATURE");
-        CamdxProperties.Client stranger = new CamdxProperties.Client("KH/TEST/UNKNOWN/system", SourceCode.MLVT, "test-only-unknown-secret-with-enough-length");
-        assertThat(pushBytes(stranger, "{}".getBytes(), clock.instant().getEpochSecond(), true).code()).isEqualTo("UNKNOWN_CLIENT");
-        CamdxProperties.Client idpoor = client(SourceCode.IDPOOR);
-        CamdxProperties.Client mlvtSignedWithIdpoorSecret = new CamdxProperties.Client(client(SourceCode.MLVT).clientId(), SourceCode.MLVT, idpoor.secret());
-        assertThat(pushBytes(mlvtSignedWithIdpoorSecret, "{}".getBytes(), clock.instant().getEpochSecond(), true).code()).isEqualTo("INVALID_SIGNATURE");
-
+    void rejectsInvalidRecordsOneByOne() {
         Map<String, Object> valid = Map.of("recordId", "RET900", "fullNameKh", "សុខ", "fullNameEn", "Test Person", "sex", "F",
                 "returnDate", "2026-11-25", "returnFrom", "TH", "returnReason", "JOB_LOSS", "employmentStatus", "UNEMPLOYED",
                 "updatedAt", "2026-11-25T10:00:00+07:00");
@@ -122,7 +113,7 @@ class CamdxPipelineTest extends IntegrationTest {
         Map<String, Object> badImage = new LinkedHashMap<>(valid);
         badImage.put("recordId", "RET902");
         badImage.put("photo", Map.of("contentType", "image/jpeg", "data", "bm90IGFuIGltYWdl"));
-        ApiClient.Response response = pushJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-TEST"), "sentAt", "2026-11-25T10:00:00+07:00",
+        ApiClient.Response response = ingestJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-TEST"), "sentAt", "2026-11-25T10:00:00+07:00",
                 "records", List.of(valid, badSex, badImage)));
 
         assertThat(response.status()).isEqualTo(202);
@@ -136,8 +127,8 @@ class CamdxPipelineTest extends IntegrationTest {
 
     @Test
     void showsOfficersTheirTasksInClearAndAdminsMasked() {
-        pushFile(SourceCode.IDPOOR, "idpoor/01-households.json");
-        pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
+        ingestFile(SourceCode.IDPOOR, "idpoor/01-households.json");
+        ingestFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         drainJobs();
         Long taskId = task("RET005").id();
         String officerToken = api().login(username(officerOf.get("020102")), OFFICER_PASSWORD);
@@ -177,8 +168,8 @@ class CamdxPipelineTest extends IntegrationTest {
 
     @Test
     void movesTasksWhenAdminsChangeCommunesOrAssignByHand() {
-        pushFile(SourceCode.IDPOOR, "idpoor/01-households.json");
-        pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
+        ingestFile(SourceCode.IDPOOR, "idpoor/01-households.json");
+        ingestFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         drainJobs();
 
         assertThat(api().delete("/api/v1/users/" + officerOf.get("010202") + "/communes/010202", rootToken).status()).isEqualTo(200);
@@ -213,7 +204,7 @@ class CamdxPipelineTest extends IntegrationTest {
 
     @Test
     void runsTheRulesAgainWhenNewDataArrives() {
-        pushJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-MLVT"), "sentAt", "2026-11-28T10:00:00+07:00", "records", List.of(
+        ingestJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-MLVT"), "sentAt", "2026-11-28T10:00:00+07:00", "records", List.of(
                 returneeRecord("RET801", "200000000001", "Late Elder", "1994-01-01", "UNEMPLOYED", "2026-11-25", "2026-11-28T10:00:00+07:00"),
                 returneeRecord("RET802", "200000000002", "Late Fine", "1990-01-01", null, "2026-11-25", "2026-11-28T10:00:00+07:00"),
                 returneeRecord("RET803", "200000000003", "Has Work", "1992-01-01", "EMPLOYED", "2026-11-25", "2026-11-28T10:00:00+07:00"))));
@@ -222,7 +213,7 @@ class CamdxPipelineTest extends IntegrationTest {
         assertTask("RET802", "INITIAL_ASSESSMENT", "HIGH", "NO_IDPOOR_DATA", "010201", null);
         assertThat(taskCount("RET803")).isZero();
 
-        pushJson(SourceCode.IDPOOR, Map.of("transactionId", unique("CAMDX-IDPOOR"), "sentAt", "2026-11-29T09:00:00+07:00", "records", List.of(
+        ingestJson(SourceCode.IDPOOR, Map.of("transactionId", unique("CAMDX-IDPOOR"), "sentAt", "2026-11-29T09:00:00+07:00", "records", List.of(
                 household("HH801", "NOT_REGISTERED", null, Map.of("status", "NOT_ASSESSED"), "2026-11-29T09:00:00+07:00", List.of(
                         member("200000000001", "Late Elder", "M", "1994-01-01", "HEAD"),
                         member("200000000051", "Late Grandmother", "F", "1950-05-05", "PARENT"))),
@@ -238,13 +229,13 @@ class CamdxPipelineTest extends IntegrationTest {
         assertThat(stillPending.ruleCode()).isEqualTo("INCOME_LOST");
         assertThat(remarks("RET802", "DECISION_UPDATED")).startsWith("A visit may no longer be needed: IDPOOR_UP_TO_DATE");
 
-        pushJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-MLVT"), "sentAt", "2026-12-06T10:00:00+07:00", "records", List.of(
+        ingestJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-MLVT"), "sentAt", "2026-12-06T10:00:00+07:00", "records", List.of(
                 returneeRecord("RET802", "200000000002", "Late Fine", "1990-01-01", "UNEMPLOYED", "2026-12-05", "2026-12-06T10:00:00+07:00"))));
         drainJobs();
         assertTask("RET802", "REASSESSMENT", "MEDIUM", "MATCHED", "010201", null);
         assertThat(taskCount("RET802")).isEqualTo(1);
 
-        pushJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-MLVT"), "sentAt", "2026-12-07T10:00:00+07:00", "records", List.of(
+        ingestJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-MLVT"), "sentAt", "2026-12-07T10:00:00+07:00", "records", List.of(
                 returneeRecord("RET802", "200000000002", "Late Fine", "1990-01-01", "EMPLOYED", "2026-12-05", "2026-12-07T10:00:00+07:00"))));
         drainJobs();
         assertThat(task("RET802").status()).isEqualTo("PENDING");
@@ -252,7 +243,7 @@ class CamdxPipelineTest extends IntegrationTest {
 
         jdbc.sql("UPDATE tasks SET status = 'IN_PROGRESS' WHERE id = :id").param("id", task("RET801").id()).update();
         long notesBefore = actions("RET801").stream().filter("DECISION_UPDATED"::equals).count();
-        pushJson(SourceCode.IDPOOR, Map.of("transactionId", unique("CAMDX-IDPOOR"), "sentAt", "2026-12-01T09:00:00+07:00", "records", List.of(
+        ingestJson(SourceCode.IDPOOR, Map.of("transactionId", unique("CAMDX-IDPOOR"), "sentAt", "2026-12-01T09:00:00+07:00", "records", List.of(
                 household("HH801", "REGISTERED", Map.of("status", "ACTIVE", "level", "POOR_1", "expiresOn", "2027-12-31"),
                         Map.of("status", "COMPLETED", "reference", "ASM801", "lastAssessedOn", "2026-11-30"), "2026-12-01T09:00:00+07:00", List.of(
                         member("200000000001", "Late Elder", "M", "1994-01-01", "HEAD"),

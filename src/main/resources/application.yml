@@ -40,15 +40,14 @@ ponleu:
     super-admin-full-name: ${BOOTSTRAP_SUPER_ADMIN_FULL_NAME:}
     super-admin-email: ${BOOTSTRAP_SUPER_ADMIN_EMAIL:}
   camdx:
-    push-max-clock-skew: PT5M
-    max-records-per-push: 500
-    clients:
-      - client-id: ${CAMDX_MLVT_CLIENT_ID}
-        source: MLVT
-        secret: ${CAMDX_MLVT_SECRET}
-      - client-id: ${CAMDX_IDPOOR_CLIENT_ID}
-        source: IDPOOR
-        secret: ${CAMDX_IDPOOR_SECRET}
+    inbound:
+      base-url: ${CAMDX_URL}
+      secret: ${CAMDX_SECRET}
+      sync-enabled: ${CAMDX_SYNC_ENABLED:true}
+      sync-interval: ${CAMDX_SYNC_INTERVAL:PT5M}
+      page-size: 100
+      connect-timeout: PT5S
+      read-timeout: PT20S
     outbound:
       base-url: ${CAMDX_BASE_URL}
       client-id: ${CAMDX_CLIENT_ID}

@@ -1,5 +1,10 @@
 package com.ponleu.service;
 
+import com.ponleu.dto.response.UserStatusChangeResponse;
+import com.ponleu.model.ReleaseResult;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.Set;
 import com.ponleu.dto.request.UserListQuery;
 import com.ponleu.dto.response.UserDetailResponse;
 import com.ponleu.dto.response.UserResponse;
@@ -28,14 +33,16 @@ public class UserAdminService {
     private final TaskAssignmentService taskAssignment;
     private final SessionService sessions;
     private final AccessAuditLog audit;
+    private final Clock clock;
 
     public UserAdminService(UserRepository users, OfficerScopeService officerScope, TaskAssignmentService taskAssignment,
-                            SessionService sessions, AccessAuditLog audit) {
+                            SessionService sessions, AccessAuditLog audit, Clock clock) {
         this.users = users;
         this.officerScope = officerScope;
         this.taskAssignment = taskAssignment;
         this.sessions = sessions;
         this.audit = audit;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -51,20 +58,40 @@ public class UserAdminService {
     }
 
     @Transactional
-    public UserDetailResponse updateStatus(CurrentUser actor, Long userId, boolean active) {
+    public UserStatusChangeResponse suspend(CurrentUser actor, Long userId, String reason) {
         UserAccount target = manageable(actor, userId, AuditAction.UPDATE);
-        target.changeActive(active);
-        users.flush();
-        if (!active) {
-            sessions.revokeAll(userId, SessionRevokeReason.USER_DEACTIVATED);
-            if (target.getRole() == Role.OFFICER) {
-                taskAssignment.releaseOfficer(userId, null, actor.id());
-            }
-        } else if (target.getRole() == Role.OFFICER) {
-            taskAssignment.assignWaiting(officerScope.scope(userId).communeCodes(), actor.id());
+        if (!target.isActive()) {
+            throw new ApiException(ErrorCode.USER_ALREADY_SUSPENDED);
         }
-        audit.record(actor.id(), AuditAction.UPDATE, AuditResource.USER, userId.toString(), null, AuditOutcome.ALLOWED);
-        return detail(userId);
+        boolean officer = target.getRole() == Role.OFFICER;
+        if (officer) {
+            taskAssignment.lockCommunes(officerScope.scope(userId).communeCodes());
+        }
+        target.suspend(actor.id(), reason == null || reason.isBlank() ? null : reason.strip(), OffsetDateTime.now(clock));
+        users.flush();
+        sessions.revokeAll(userId, SessionRevokeReason.USER_DEACTIVATED);
+        ReleaseResult released = officer ? taskAssignment.releaseOfficer(userId, null, actor.id(), "The assigned officer was suspended")
+                : new ReleaseResult(0, 0);
+        audit.record(actor.id(), AuditAction.UPDATE, AuditResource.USER, userId + ":SUSPEND", null, AuditOutcome.ALLOWED);
+        return UserStatusChangeResponse.suspended(detail(userId), released.reassigned(), released.waiting());
+    }
+
+    @Transactional
+    public UserStatusChangeResponse unsuspend(CurrentUser actor, Long userId) {
+        UserAccount target = manageable(actor, userId, AuditAction.UPDATE);
+        if (target.isActive()) {
+            throw new ApiException(ErrorCode.USER_NOT_SUSPENDED);
+        }
+        target.reinstate();
+        users.flush();
+        int pickedUp = 0;
+        if (target.getRole() == Role.OFFICER) {
+            Set<String> communes = officerScope.scope(userId).communeCodes();
+            taskAssignment.lockCommunes(communes);
+            pickedUp = taskAssignment.assignWaiting(communes, actor.id());
+        }
+        audit.record(actor.id(), AuditAction.UPDATE, AuditResource.USER, userId + ":UNSUSPEND", null, AuditOutcome.ALLOWED);
+        return UserStatusChangeResponse.unsuspended(detail(userId), pickedUp);
     }
 
     public UserAccount manageableOfficer(CurrentUser actor, Long userId, AuditAction action) {

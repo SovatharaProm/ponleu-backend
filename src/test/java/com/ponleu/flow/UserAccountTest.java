@@ -84,7 +84,7 @@ class UserAccountTest extends IntegrationTest {
         assertThat(api().patch("/api/v1/users/" + officerId, rootToken, Map.of("active", false)).data().path("user").path("active").asBoolean())
                 .isFalse();
         assertThat(api().post("/api/v1/auth/login", null, Map.of("username", username, "password", OFFICER_PASSWORD)).code())
-                .isEqualTo("INVALID_CREDENTIALS");
+                .isEqualTo("ACCOUNT_SUSPENDED");
         assertThat(api().patch("/api/v1/users/" + officerId, rootToken, Map.of("active", true)).data().path("user").path("active").asBoolean())
                 .isTrue();
         assertThat(api().login(username, OFFICER_PASSWORD)).isNotBlank();
@@ -98,8 +98,8 @@ class UserAccountTest extends IntegrationTest {
         String busyUsername = unique("busy");
         Long busyId = createOfficer(rootToken, busyUsername, List.of("010201"));
         Long freeId = createOfficer(rootToken, unique("free"), List.of("010203"));
-        pushFile(SourceCode.IDPOOR, "idpoor/01-households.json");
-        pushFile(SourceCode.MLVT, "mlvt/01-returnees.json");
+        ingestFile(SourceCode.IDPOOR, "idpoor/01-households.json");
+        ingestFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         drainJobs();
 
         assertThat(permissions(rootToken)).contains("ROLE_ASSIGN");
@@ -150,7 +150,7 @@ class UserAccountTest extends IntegrationTest {
         assertThat(roles.get(0).path("assignable").asBoolean()).isFalse();
         assertThat(roles.get(1).path("assignable").asBoolean()).isTrue();
         assertThat(roles.get(2).path("permissions").valueStream().map(JsonNode::asString).toList())
-                .containsExactly("TASK_VIEW", "TASK_WORK", "PERSON_DATA_VIEW");
+                .containsExactly("TASK_VIEW", "TASK_WORK", "PERSON_DATA_VIEW", "OWN_STATS_VIEW");
         String officer = unique("roles");
         createOfficer(rootToken, officer, List.of());
         assertThat(api().get("/api/v1/roles", api().login(officer, OFFICER_PASSWORD)).status()).isEqualTo(403);

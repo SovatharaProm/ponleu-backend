@@ -70,11 +70,11 @@ public class MlvtReturnee {
     @Column(name = "return_date", nullable = false)
     private LocalDate returnDate;
 
-    @Column(name = "return_from", nullable = false)
+    @Column(name = "return_from")
     private String returnFrom;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "return_reason", nullable = false)
+    @Column(name = "return_reason")
     private ReturnReason returnReason;
 
     @Enumerated(EnumType.STRING)

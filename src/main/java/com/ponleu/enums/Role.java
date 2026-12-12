@@ -5,9 +5,9 @@ import java.util.EnumSet;
 import java.util.Set;
 
 public enum Role {
-    SUPER_ADMIN(EnumSet.complementOf(EnumSet.of(Permission.PERSON_DATA_VIEW, Permission.TASK_WORK))),
-    ADMIN(EnumSet.complementOf(EnumSet.of(Permission.PERSON_DATA_VIEW, Permission.TASK_WORK, Permission.ROLE_ASSIGN))),
-    OFFICER(EnumSet.of(Permission.TASK_VIEW, Permission.TASK_WORK, Permission.PERSON_DATA_VIEW));
+    SUPER_ADMIN(EnumSet.complementOf(EnumSet.of(Permission.PERSON_DATA_VIEW, Permission.TASK_WORK, Permission.OWN_STATS_VIEW))),
+    ADMIN(EnumSet.complementOf(EnumSet.of(Permission.PERSON_DATA_VIEW, Permission.TASK_WORK, Permission.ROLE_ASSIGN, Permission.OWN_STATS_VIEW))),
+    OFFICER(EnumSet.of(Permission.TASK_VIEW, Permission.TASK_WORK, Permission.PERSON_DATA_VIEW, Permission.OWN_STATS_VIEW));
 
     private final Set<Permission> permissions;
 
