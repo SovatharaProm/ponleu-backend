@@ -152,7 +152,8 @@ public abstract class IntegrationTest {
                 rejected.add(new RejectedRecord(index, id == null ? null : id.asString(), List.of(new FieldViolation(field, "has an invalid value"))));
             }
         }
-        IntakeResult result = source == SourceCode.MLVT ? intake.returnees(transactionId, returnees) : intake.households(transactionId, households);
+        IntakeResult result = source == SourceCode.MLVT ? intake.returnees(source, transactionId, returnees)
+                : intake.households(source, transactionId, households);
         result.rejected().forEach(record -> rejected.add(new RejectedRecord(positions.get(record.index()), record.reference(), record.errors())));
         rejected.sort(Comparator.comparingInt(RejectedRecord::index));
         ObjectNode body = jsonMapper.createObjectNode();
@@ -164,7 +165,7 @@ public abstract class IntegrationTest {
 
     protected void clearCaseData() {
         jdbc.sql("""
-                TRUNCATE shock_events, sync_runs, task_activities, task_visits, submissions, task_returnees, tasks, processing_jobs, person_documents, images,
+                TRUNCATE shock_events, task_activities, task_visits, submissions, task_returnees, tasks, processing_jobs, images,
                          mlvt_returnees, idpoor_household_members, idpoor_households, camdx_transactions, officer_communes, exchange_logs
                 """).update();
     }

@@ -24,6 +24,9 @@ public class ProcessingJob {
     @Column(name = "job_type", nullable = false)
     private JobType type;
 
+    @Column(name = "shock_event_id")
+    private Long shockEventId;
+
     @Column(name = "mlvt_returnee_id")
     private Long returneeId;
 
@@ -70,6 +73,9 @@ public class ProcessingJob {
     }
 
     public Long getTargetId() {
+        if (shockEventId != null) {
+            return shockEventId;
+        }
         return returneeId != null ? returneeId : submissionId;
     }
 

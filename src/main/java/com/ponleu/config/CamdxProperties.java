@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -14,14 +15,19 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("ponleu.camdx")
 public record CamdxProperties(
+        @NotNull @Valid Push push,
         @NotNull @Valid Inbound inbound,
         @NotNull @Valid Outbound outbound) {
+
+    public record Push(
+            @NotBlank String mosvyClientId,
+            @NotBlank @Size(min = 32) String mosvySecret,
+            @NotNull Duration maxClockSkew) {
+    }
 
     public record Inbound(
             @NotNull URI baseUrl,
             @NotBlank String secret,
-            boolean syncEnabled,
-            @NotNull Duration syncInterval,
             @Positive @Max(100) int pageSize,
             @NotNull Duration connectTimeout,
             @NotNull Duration readTimeout) {

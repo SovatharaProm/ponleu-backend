@@ -6,10 +6,13 @@ import com.ponleu.dto.response.Area;
 import com.ponleu.dto.response.AssessmentResponse;
 import com.ponleu.dto.response.EquityCardResponse;
 import com.ponleu.dto.response.HouseholdResponse;
+import com.ponleu.dto.response.IdpoorStatusResponse;
 import com.ponleu.dto.response.MemberResponse;
+import com.ponleu.dto.response.NssfCoverageResponse;
 import com.ponleu.dto.response.OfficerSummary;
 import com.ponleu.dto.response.PersonResponse;
 import com.ponleu.dto.response.ReturnResponse;
+import com.ponleu.dto.response.ShockEventResponse;
 import com.ponleu.dto.response.SubmissionSummary;
 import com.ponleu.dto.response.TaskDetailResponse;
 import com.ponleu.dto.response.TaskListItem;
@@ -20,9 +23,8 @@ import com.ponleu.entity.Commune;
 import com.ponleu.entity.District;
 import com.ponleu.entity.IdpoorHousehold;
 import com.ponleu.entity.IdpoorHouseholdMember;
-import com.ponleu.entity.Image;
 import com.ponleu.entity.MlvtReturnee;
-import com.ponleu.entity.PersonDocument;
+import com.ponleu.entity.ShockEvent;
 import com.ponleu.entity.Task;
 import com.ponleu.entity.TaskActivity;
 import com.ponleu.entity.TaskVisit;
@@ -30,15 +32,13 @@ import com.ponleu.entity.UserAccount;
 import com.ponleu.enums.AuditAction;
 import com.ponleu.enums.AuditOutcome;
 import com.ponleu.enums.AuditResource;
-import com.ponleu.enums.DocumentType;
 import com.ponleu.enums.Permission;
 import com.ponleu.enums.SubmissionStatus;
 import com.ponleu.enums.TaskStatus;
 import com.ponleu.exception.ApiException;
 import com.ponleu.exception.ErrorCode;
-import com.ponleu.model.DocumentContent;
 import com.ponleu.repository.MlvtReturneeRepository;
-import com.ponleu.repository.PersonDocumentRepository;
+import com.ponleu.repository.ShockEventRepository;
 import com.ponleu.repository.TaskActivityRepository;
 import com.ponleu.repository.TaskRepository;
 import com.ponleu.repository.TaskSpecifications;
@@ -48,11 +48,8 @@ import com.ponleu.rule.HouseholdProfile;
 import com.ponleu.security.CurrentUser;
 import com.ponleu.security.TaskActionPolicy;
 import com.ponleu.util.Masking;
-import com.ponleu.util.Watermark;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -67,38 +64,35 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class TaskQueryService {
 
-    private static final DateTimeFormatter WATERMARK_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-
     private final TaskRepository tasks;
     private final MlvtReturneeRepository returnees;
-    private final PersonDocumentRepository documents;
     private final TaskActivityRepository activities;
     private final UserRepository users;
     private final OfficerScopeService officerScope;
-    private final ImageStore imageStore;
     private final AccessAuditLog audit;
     private final MatchingService matching;
     private final TaskVisitRepository visits;
     private final SubmissionService submissions;
     private final TaskActionPolicy actionPolicy;
+    private final ShockEventRepository shockEvents;
     private final Clock clock;
 
-    public TaskQueryService(TaskRepository tasks, MlvtReturneeRepository returnees, PersonDocumentRepository documents,
+    public TaskQueryService(TaskRepository tasks, MlvtReturneeRepository returnees,
                             TaskActivityRepository activities, UserRepository users, OfficerScopeService officerScope,
-                            ImageStore imageStore, AccessAuditLog audit, MatchingService matching,
-                            TaskVisitRepository visits, SubmissionService submissions, TaskActionPolicy actionPolicy, Clock clock) {
+                            AccessAuditLog audit, MatchingService matching,
+                            TaskVisitRepository visits, SubmissionService submissions, TaskActionPolicy actionPolicy,
+                            ShockEventRepository shockEvents, Clock clock) {
         this.tasks = tasks;
         this.returnees = returnees;
-        this.documents = documents;
         this.activities = activities;
         this.users = users;
         this.officerScope = officerScope;
-        this.imageStore = imageStore;
         this.audit = audit;
         this.matching = matching;
         this.visits = visits;
         this.submissions = submissions;
         this.actionPolicy = actionPolicy;
+        this.shockEvents = shockEvents;
         this.clock = clock;
     }
 
@@ -130,32 +124,20 @@ public class TaskQueryService {
         List<SubmissionSummary> sent = submissions.forTask(taskId);
         boolean visitReady = visit != null && visit.hasPhoto();
         boolean sendFailed = sent.stream().anyMatch(submission -> submission.status() == SubmissionStatus.FAILED);
+        ShockEvent event = shockEvents.findFirstByReturneeIdOrderByIdDesc(representative.getId()).orElse(null);
         return new TaskDetailResponse(task.getId(), task.getTaskNumber(), task.getType(), task.getPriority(), task.getStatus(),
                 task.getHoldReason(), task.getOutcome(), actionPolicy.allowed(user, task, visitReady, sendFailed), task.getRuleCode(), task.getReason(), task.getRecommendedAction(), task.getMatchResult(),
                 task.getDifferingFields(), matching.evidence(representative, task.getHousehold()), masked, person(representative, masked, today),
                 ReturnResponse.of(representative),
                 location(task, representative, masked), household(task.getHousehold(), representative, masked, today),
+                IdpoorStatusResponse.of(task.getHousehold()), event == null ? null : ShockEventResponse.of(event),
+                event == null ? null : NssfCoverageResponse.of(event),
                 returnees.findLinkedToTask(taskId).stream().map(MlvtReturnee::getRecordId).toList(),
                 OfficerSummary.ofNullable(task.getAssignedOfficer()), task.getUnassignedReason(),
                 task.getPreviousTask() == null ? null : task.getPreviousTask().getTaskNumber(),
                 task.getCreatedAt(), task.getUpdatedAt(), task.getFinishedAt(),
                 visit == null ? null : new VisitSummary(visit.getSavedAt(), visit.getSubmittedAt(), visit.hasPhoto()),
                 sent, activities(taskId));
-    }
-
-    public DocumentContent document(CurrentUser user, Long taskId, DocumentType type) {
-        if (!user.can(Permission.PERSON_DATA_VIEW)) {
-            audit.record(user.id(), AuditAction.VIEW, AuditResource.DOCUMENT, taskId + ":" + type, null, AuditOutcome.DENIED);
-            throw new ApiException(ErrorCode.FORBIDDEN);
-        }
-        Task task = visible(user, taskId);
-        PersonDocument document = documents.findByReturneeIdAndType(task.getRepresentative().getId(), type)
-                .orElseThrow(() -> new ApiException(ErrorCode.DOCUMENT_NOT_FOUND));
-        String watermark = "CONFIDENTIAL " + task.getTaskNumber() + " " + user.fullName() + " " + WATERMARK_TIME.format(ZonedDateTime.now(clock));
-        Image image = document.getImage();
-        byte[] marked = Watermark.apply(imageStore.read(image), image.getContentType(), watermark);
-        audit.record(user.id(), AuditAction.VIEW, AuditResource.DOCUMENT, taskId + ":" + type, task.getCommuneCode(), AuditOutcome.ALLOWED);
-        return new DocumentContent(image.getContentType(), marked);
     }
 
     private Specification<Task> scope(CurrentUser user) {
@@ -176,8 +158,7 @@ public class TaskQueryService {
     private PersonResponse person(MlvtReturnee returnee, boolean masked, LocalDate today) {
         return new PersonResponse(Masking.maskUnless(!masked, returnee.getNationalId()), Masking.maskNameUnless(!masked, returnee.getFullNameEn()),
                 Masking.maskNameUnless(!masked, returnee.getFullNameKh()), returnee.getSex(), masked ? null : returnee.getDateOfBirth(),
-                HouseholdProfile.age(returnee.getDateOfBirth(), today), Masking.maskUnless(!masked, returnee.getPhone()),
-                documents.findTypes(returnee.getId()));
+                HouseholdProfile.age(returnee.getDateOfBirth(), today), Masking.maskUnless(!masked, returnee.getPhone()));
     }
 
     private static TaskLocation location(Task task, MlvtReturnee representative, boolean masked) {

@@ -40,14 +40,14 @@ CREATE TABLE mlvt_returnees (
     date_of_birth_encrypted bytea,
     phone_encrypted bytea,
     return_date date NOT NULL,
-    return_from text NOT NULL,
-    return_reason text NOT NULL,
-    employment_status text NOT NULL,
+    return_from text,
+    return_reason text,
+    employment_status text,
     reported_province_code text,
     reported_district_code text,
     reported_commune_code text,
     reported_village_code text,
-    address_text_encrypted bytea,
+    address_line1_encrypted bytea,
     commune_code text REFERENCES communes (code),
     village_id bigint REFERENCES villages (id),
     content_hash text NOT NULL,
@@ -59,8 +59,9 @@ CREATE TABLE mlvt_returnees (
     CONSTRAINT mlvt_returnees_national_id_check CHECK ((national_id_hash IS NULL) = (national_id_encrypted IS NULL)),
     CONSTRAINT mlvt_returnees_sex_check CHECK (sex IN ('M', 'F')),
     CONSTRAINT mlvt_returnees_return_from_check CHECK (return_from ~ '^[A-Z]{2}$'),
-    CONSTRAINT mlvt_returnees_return_reason_check CHECK (return_reason IN ('JOB_LOSS', 'CONTRACT_ENDED', 'BORDER_CONFLICT', 'DEPORTED', 'FAMILY_REASONS', 'OTHER')),
-    CONSTRAINT mlvt_returnees_employment_status_check CHECK (employment_status IN ('EMPLOYED', 'UNEMPLOYED', 'UNKNOWN'))
+    CONSTRAINT mlvt_returnees_return_reason_check
+        CHECK (return_reason IN ('JOB_LOSS', 'CONTRACT_ENDED', 'BORDER_CONFLICT', 'DEPORTED', 'FAMILY_REASONS', 'OTHER')),
+    CONSTRAINT mlvt_returnees_employment_status_check CHECK (employment_status IN ('EMPLOYED', 'UNEMPLOYED'))
 );
 
 CREATE INDEX mlvt_returnees_national_id_hash_idx ON mlvt_returnees (national_id_hash) WHERE national_id_hash IS NOT NULL;
@@ -71,35 +72,16 @@ CREATE INDEX mlvt_returnees_village_id_idx ON mlvt_returnees (village_id) WHERE 
 CREATE TRIGGER mlvt_returnees_set_updated_at BEFORE UPDATE ON mlvt_returnees
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
-CREATE TABLE person_documents (
-    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    mlvt_returnee_id bigint NOT NULL REFERENCES mlvt_returnees (id) ON DELETE CASCADE,
-    document_type text NOT NULL,
-    content_type text NOT NULL,
-    size_bytes integer NOT NULL,
-    sha256 text NOT NULL,
-    content_encrypted bytea NOT NULL,
-    received_at timestamptz NOT NULL DEFAULT now(),
-    delete_after timestamptz,
-    CONSTRAINT person_documents_mlvt_returnee_id_document_type_key UNIQUE (mlvt_returnee_id, document_type),
-    CONSTRAINT person_documents_document_type_check CHECK (document_type IN ('PHOTO', 'NATIONAL_ID_FRONT', 'NATIONAL_ID_BACK')),
-    CONSTRAINT person_documents_content_type_check CHECK (content_type IN ('image/jpeg', 'image/png')),
-    CONSTRAINT person_documents_size_bytes_check CHECK (size_bytes BETWEEN 1 AND 2097152),
-    CONSTRAINT person_documents_sha256_check CHECK (sha256 ~ '^[0-9a-f]{64}$')
-);
-
-CREATE INDEX person_documents_delete_after_idx ON person_documents (delete_after) WHERE delete_after IS NOT NULL;
-
 CREATE TABLE idpoor_households (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     household_id text NOT NULL UNIQUE,
     camdx_transaction_id text NOT NULL REFERENCES camdx_transactions (id),
-    registration_status text NOT NULL,
-    registration_unit text NOT NULL,
+    registration_status text,
+    registration_unit text,
     card_status text,
     card_level text,
     card_expires_on date,
-    assessment_status text NOT NULL,
+    assessment_status text,
     assessment_reference text,
     last_assessed_on date,
     reported_province_code text,
@@ -116,7 +98,7 @@ CREATE TABLE idpoor_households (
     CONSTRAINT idpoor_households_registration_unit_check CHECK (registration_unit IN ('HOUSEHOLD', 'INDIVIDUAL')),
     CONSTRAINT idpoor_households_card_status_check CHECK (card_status IN ('ACTIVE', 'EXPIRED')),
     CONSTRAINT idpoor_households_card_level_check CHECK (card_level IN ('POOR_1', 'POOR_2', 'AT_RISK')),
-    CONSTRAINT idpoor_households_card_check CHECK ((card_status IS NULL) = (card_level IS NULL)),
+    CONSTRAINT idpoor_households_card_check CHECK (card_level IS NULL OR card_status IS NOT NULL),
     CONSTRAINT idpoor_households_assessment_status_check CHECK (assessment_status IN ('NOT_ASSESSED', 'PENDING', 'IN_PROGRESS', 'COMPLETED'))
 );
 
@@ -134,19 +116,60 @@ CREATE TABLE idpoor_household_members (
     national_id_encrypted bytea,
     full_name_kh_encrypted bytea,
     full_name_en_encrypted bytea NOT NULL,
-    sex text NOT NULL,
+    sex text,
     date_of_birth_encrypted bytea,
-    relationship_to_head text NOT NULL,
+    relationship_to_head text,
     marital_status text,
-    disability text NOT NULL DEFAULT 'NONE',
-    vital_status text NOT NULL DEFAULT 'ALIVE',
+    disability text,
+    vital_status text,
     CONSTRAINT idpoor_household_members_idpoor_household_id_position_key UNIQUE (idpoor_household_id, position),
     CONSTRAINT idpoor_household_members_national_id_check CHECK ((national_id_hash IS NULL) = (national_id_encrypted IS NULL)),
     CONSTRAINT idpoor_household_members_sex_check CHECK (sex IN ('M', 'F')),
-    CONSTRAINT idpoor_household_members_relationship_to_head_check CHECK (relationship_to_head IN ('HEAD', 'SPOUSE', 'CHILD', 'CHILD_IN_LAW', 'PARENT', 'SIBLING', 'GRANDCHILD', 'OTHER_RELATIVE', 'NON_RELATIVE')),
+    CONSTRAINT idpoor_household_members_relationship_to_head_check
+        CHECK (relationship_to_head IN ('HEAD', 'SPOUSE', 'CHILD', 'CHILD_IN_LAW', 'PARENT', 'SIBLING', 'GRANDCHILD', 'OTHER_RELATIVE', 'NON_RELATIVE')),
     CONSTRAINT idpoor_household_members_marital_status_check CHECK (marital_status IN ('SINGLE', 'MARRIED', 'DIVORCED', 'WIDOWED')),
     CONSTRAINT idpoor_household_members_disability_check CHECK (disability IN ('NONE', 'MODERATE', 'SEVERE')),
     CONSTRAINT idpoor_household_members_vital_status_check CHECK (vital_status IN ('ALIVE', 'DECEASED'))
 );
 
 CREATE INDEX idpoor_household_members_national_id_hash_idx ON idpoor_household_members (national_id_hash) WHERE national_id_hash IS NOT NULL;
+
+CREATE TABLE shock_events (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    camdx_event_id text NOT NULL UNIQUE,
+    camdx_person_id text NOT NULL,
+    camdx_household_id text,
+    camdx_area_id text NOT NULL,
+    event_type text NOT NULL,
+    occurred_on date NOT NULL,
+    source_ref text,
+    source_owner_id text,
+    commune_code text REFERENCES communes (code),
+    commune_match text,
+    mlvt_returnee_id bigint REFERENCES mlvt_returnees (id) ON DELETE SET NULL,
+    status text NOT NULL DEFAULT 'RECEIVED',
+    gather_error text,
+    gathered_at timestamptz,
+    nssf_status text,
+    nssf_assessed_on date,
+    nssf_valid_until date,
+    nssf_basis text,
+    nssf_record_ref text,
+    received_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT shock_events_camdx_event_id_check CHECK (camdx_event_id ~ '^[A-Za-z0-9._-]{1,64}$'),
+    CONSTRAINT shock_events_event_type_check CHECK (event_type IN ('RETURNEE', 'JOB_LOSS')),
+    CONSTRAINT shock_events_commune_match_check CHECK (commune_match IN ('EXACT', 'SPLIT')),
+    CONSTRAINT shock_events_commune_check CHECK ((commune_code IS NULL) = (commune_match IS NULL)),
+    CONSTRAINT shock_events_status_check CHECK (status IN ('RECEIVED', 'GATHERED', 'FAILED')),
+    CONSTRAINT shock_events_gathered_check CHECK ((status = 'GATHERED') = (gathered_at IS NOT NULL)),
+    CONSTRAINT shock_events_gather_error_check CHECK ((status = 'FAILED') = (gather_error IS NOT NULL)),
+    CONSTRAINT shock_events_nssf_status_check CHECK (nssf_status IN ('ELIGIBLE', 'NOT_ELIGIBLE', 'PENDING'))
+);
+
+CREATE INDEX shock_events_commune_code_idx ON shock_events (commune_code) WHERE commune_code IS NOT NULL;
+CREATE INDEX shock_events_mlvt_returnee_id_idx ON shock_events (mlvt_returnee_id) WHERE mlvt_returnee_id IS NOT NULL;
+CREATE INDEX shock_events_status_idx ON shock_events (status, received_at DESC);
+
+CREATE TRIGGER shock_events_set_updated_at BEFORE UPDATE ON shock_events
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();

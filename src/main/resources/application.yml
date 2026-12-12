@@ -40,11 +40,13 @@ ponleu:
     super-admin-full-name: ${BOOTSTRAP_SUPER_ADMIN_FULL_NAME:}
     super-admin-email: ${BOOTSTRAP_SUPER_ADMIN_EMAIL:}
   camdx:
+    push:
+      mosvy-client-id: ${CAMDX_MOSVY_CLIENT_ID}
+      mosvy-secret: ${CAMDX_MOSVY_SECRET}
+      max-clock-skew: PT5M
     inbound:
       base-url: ${CAMDX_URL}
       secret: ${CAMDX_SECRET}
-      sync-enabled: ${CAMDX_SYNC_ENABLED:true}
-      sync-interval: ${CAMDX_SYNC_INTERVAL:PT5M}
       page-size: 100
       connect-timeout: PT5S
       read-timeout: PT20S

@@ -50,29 +50,27 @@ class CamdxPipelineTest extends IntegrationTest {
         drainJobs();
 
         assertTask("RET001", "REASSESSMENT", "URGENT", "MATCHED", "010201", null);
-        assertTask("RET002", "REASSESSMENT", "URGENT", "MATCHED", "010202", null);
+        assertTask("RET002", "INITIAL_ASSESSMENT", "URGENT", "MATCHED", "010202", null);
         assertThat(task("RET003").id()).isEqualTo(task("RET002").id());
         assertTask("RET005", "REASSESSMENT", "HIGH", "MATCHED", "020102", null);
+        assertTask("RET006", "REASSESSMENT", "MEDIUM", "MATCHED", "170101", null);
         assertTask("RET007", "REASSESSMENT", "URGENT", "MATCHED", "170102", null);
         assertTask("RET008", "REASSESSMENT", "HIGH", "MATCHED", "220101", null);
         assertTask("RET009", "INITIAL_ASSESSMENT", "HIGH", "NO_IDPOOR_DATA", "220103", null);
         assertTask("RET010", "DATA_VERIFICATION", "MEDIUM", "NOT_CHECKED", "240101", "MISSING_NATIONAL_ID");
-        assertTask("RET011", "REASSESSMENT", "URGENT", "MATCHED", "240102", null);
-        assertTask("RET014", "REASSESSMENT", "URGENT", "MATCHED", "020101", null);
+        assertTask("RET011", "INITIAL_ASSESSMENT", "URGENT", "MATCHED", "240102", null);
+        assertTask("RET014", "INITIAL_ASSESSMENT", "URGENT", "MATCHED", "020101", null);
         assertTask("RET015", "REASSESSMENT", "HIGH", "MATCHED", "020102", null);
-        assertTask("RET016", "REASSESSMENT", "URGENT", "MATCHED", null, "UNKNOWN_COMMUNE");
+        assertTask("RET016", "INITIAL_ASSESSMENT", "URGENT", "MATCHED", null, "UNKNOWN_COMMUNE");
         assertTask("RET017", "INITIAL_ASSESSMENT", "HIGH", "NO_IDPOOR_DATA", "120101", "NO_OFFICER_FOR_COMMUNE");
         assertTask("RET018", "INITIAL_ASSESSMENT", "HIGH", "NO_IDPOOR_DATA", null, "MISSING_LOCATION");
         assertTask("RET019", "REASSESSMENT", "HIGH", "MATCHED", "010201", null);
         assertTask("RET020", "INITIAL_ASSESSMENT", "HIGH", "NO_IDPOOR_DATA", "010201", null);
-        for (String noTask : List.of("RET004", "RET006", "RET012", "RET013")) {
+        for (String noTask : List.of("RET004", "RET012", "RET013")) {
             assertThat(taskCount(noTask)).as(noTask).isZero();
         }
-        assertThat(count("SELECT count(*) FROM tasks")).isEqualTo(15);
-        assertThat(count("SELECT count(*) FROM task_returnees")).isEqualTo(16);
-        assertThat(count("SELECT count(*) FROM person_documents")).isEqualTo(57);
-        assertThat(jdbc.sql("SELECT file_name FROM images").query(String.class).list()).hasSize(57)
-                .allSatisfy(fileName -> assertThat(imageFile(fileName)).isRegularFile());
+        assertThat(count("SELECT count(*) FROM tasks")).isEqualTo(16);
+        assertThat(count("SELECT count(*) FROM task_returnees")).isEqualTo(17);
         assertThat(openTasksOf(officerOf.get("010201")) + openTasksOf(secondOfficerOf010201)).isEqualTo(3);
         assertThat(openTasksOf(officerOf.get("010201"))).isPositive();
         assertThat(openTasksOf(secondOfficerOf010201)).isPositive();
@@ -80,7 +78,7 @@ class CamdxPipelineTest extends IntegrationTest {
         assertThat(ingestFile(SourceCode.IDPOOR, "idpoor/02-late-household.json").status()).isEqualTo(202);
         drainJobs();
         assertThat(task("RET009").matchResult()).isEqualTo("MATCHED");
-        assertThat(task("RET009").type()).isEqualTo("REASSESSMENT");
+        assertThat(task("RET009").type()).isEqualTo("INITIAL_ASSESSMENT");
         assertThat(task("RET009").householdId()).isEqualTo("HH009");
         assertThat(actions("RET009")).contains("MATCH_UPDATED");
 
@@ -93,12 +91,11 @@ class CamdxPipelineTest extends IntegrationTest {
         assertTask("RET007", "REASSESSMENT", "URGENT", "DETAILS_DIFFER", "170101", null);
         assertThat(task("RET007").differingFields()).isEqualTo("communeCode");
         assertTask("RET004", "REASSESSMENT", "MEDIUM", "MATCHED", "020101", null);
-        assertThat(count("SELECT count(*) FROM images")).isEqualTo(count("SELECT count(*) FROM person_documents"));
 
         ApiClient.Response replay = ingestFile(SourceCode.MLVT, "mlvt/01-returnees.json");
         assertThat(replay.status()).isEqualTo(200);
         assertThat(replay.code()).isEqualTo("TRANSACTION_ALREADY_PROCESSED");
-        assertThat(count("SELECT count(*) FROM tasks")).isEqualTo(16);
+        assertThat(count("SELECT count(*) FROM tasks")).isEqualTo(17);
         assertThat(count("SELECT count(*) FROM processing_jobs WHERE status <> 'SUCCEEDED'")).isZero();
     }
 
@@ -110,11 +107,11 @@ class CamdxPipelineTest extends IntegrationTest {
         Map<String, Object> badSex = new LinkedHashMap<>(valid);
         badSex.put("recordId", "RET901");
         badSex.put("sex", "X");
-        Map<String, Object> badImage = new LinkedHashMap<>(valid);
-        badImage.put("recordId", "RET902");
-        badImage.put("photo", Map.of("contentType", "image/jpeg", "data", "bm90IGFuIGltYWdl"));
+        Map<String, Object> badNationalId = new LinkedHashMap<>(valid);
+        badNationalId.put("recordId", "RET902");
+        badNationalId.put("nationalId", "!!");
         ApiClient.Response response = ingestJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-TEST"), "sentAt", "2026-11-25T10:00:00+07:00",
-                "records", List.of(valid, badSex, badImage)));
+                "records", List.of(valid, badSex, badNationalId)));
 
         assertThat(response.status()).isEqualTo(202);
         assertThat(response.data().path("accepted").asInt()).isEqualTo(1);
@@ -122,7 +119,7 @@ class CamdxPipelineTest extends IntegrationTest {
         assertThat(rejected.size()).isEqualTo(2);
         assertThat(rejected.get(0).path("reference").asString()).isEqualTo("RET901");
         assertThat(rejected.get(0).path("errors").get(0).path("field").asString()).isEqualTo("sex");
-        assertThat(rejected.get(1).path("errors").get(0).path("field").asString()).isEqualTo("photo.data");
+        assertThat(rejected.get(1).path("errors").get(0).path("field").asString()).isEqualTo("nationalId");
     }
 
     @Test
@@ -147,19 +144,13 @@ class CamdxPipelineTest extends IntegrationTest {
         assertThat(detail.path("matchEvidence").toString()).contains("\"field\":\"dateOfBirth\",\"result\":\"SAME\"");
         assertThat(api().get("/api/v1/tasks/" + task("RET001").id(), officerToken).code()).isEqualTo("TASK_NOT_FOUND");
 
-        ApiClient.BinaryResponse photo = api().getBytes("/api/v1/tasks/" + taskId + "/documents/NATIONAL_ID_FRONT", officerToken);
-        assertThat(photo.status()).isEqualTo(200);
-        assertThat(photo.contentType()).isEqualTo("image/jpeg");
-        assertThat(photo.cacheControl()).isEqualTo("no-store");
-
         JsonNode masked = api().get("/api/v1/tasks/" + taskId, rootToken).data();
         assertThat(masked.path("personDataMasked").asBoolean()).isTrue();
         assertThat(masked.path("representative").path("fullNameEn").asString()).isEqualTo("C*** S*** M**");
         assertThat(masked.path("representative").path("dateOfBirth").isNull()).isTrue();
-        assertThat(api().getBytes("/api/v1/tasks/" + taskId + "/documents/PHOTO", rootToken).status()).isEqualTo(403);
 
         JsonNode summary = api().get("/api/v1/tasks/summary", rootToken).data();
-        assertThat(summary.path("PENDING").asInt()).isEqualTo(15);
+        assertThat(summary.path("PENDING").asInt()).isEqualTo(16);
         assertThat(summary.path("unassigned").asInt()).isEqualTo(4);
         JsonNode queue = api().get("/api/v1/tasks?filter[assignee]=none", rootToken).data();
         assertThat(StreamSupport.stream(queue.spliterator(), false).map(item -> item.path("unassignedReason").asString()).collect(Collectors.toSet()))
@@ -222,12 +213,13 @@ class CamdxPipelineTest extends IntegrationTest {
                         member("200000000002", "Late Fine", "M", "1990-01-01", "HEAD"))))));
         drainJobs();
 
-        assertTask("RET801", "REASSESSMENT", "URGENT", "MATCHED", "010201", null);
+        assertTask("RET801", "INITIAL_ASSESSMENT", "URGENT", "MATCHED", "010201", null);
         assertThat(actions("RET801")).contains("MATCH_UPDATED", "DECISION_UPDATED");
         TaskRow stillPending = task("RET802");
         assertThat(stillPending.status()).isEqualTo("PENDING");
         assertThat(stillPending.ruleCode()).isEqualTo("INCOME_LOST");
-        assertThat(remarks("RET802", "DECISION_UPDATED")).startsWith("A visit may no longer be needed: IDPOOR_UP_TO_DATE");
+        assertThat(task("RET802").type()).isEqualTo("REASSESSMENT");
+        assertThat(remarks("RET802", "DECISION_UPDATED")).startsWith("Now INCOME_LOST REASSESSMENT MEDIUM");
 
         ingestJson(SourceCode.MLVT, Map.of("transactionId", unique("CAMDX-MLVT"), "sentAt", "2026-12-06T10:00:00+07:00", "records", List.of(
                 returneeRecord("RET802", "200000000002", "Late Fine", "1990-01-01", "UNEMPLOYED", "2026-12-05", "2026-12-06T10:00:00+07:00"))));
@@ -251,7 +243,7 @@ class CamdxPipelineTest extends IntegrationTest {
         drainJobs();
         TaskRow started = task("RET801");
         assertThat(started.status()).isEqualTo("IN_PROGRESS");
-        assertThat(started.type()).isEqualTo("REASSESSMENT");
+        assertThat(started.type()).isEqualTo("INITIAL_ASSESSMENT");
         assertThat(actions("RET801").stream().filter("DECISION_UPDATED"::equals).count()).isEqualTo(notesBefore);
     }
 

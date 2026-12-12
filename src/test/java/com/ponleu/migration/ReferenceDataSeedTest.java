@@ -37,6 +37,6 @@ class ReferenceDataSeedTest extends IntegrationTest {
 
     @Test
     void seedsTheTwoDataSources() {
-        assertThat(jdbc.sql("SELECT string_agg(code, ',' ORDER BY id) FROM data_sources").query(String.class).single()).isEqualTo("MLVT,IDPOOR");
+        assertThat(jdbc.sql("SELECT string_agg(code, ',' ORDER BY id) FROM data_sources").query(String.class).single()).isEqualTo("MLVT,IDPOOR,MOSVY,MOI");
     }
 }

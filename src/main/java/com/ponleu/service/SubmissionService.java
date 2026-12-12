@@ -3,12 +3,10 @@ package com.ponleu.service;
 import com.ponleu.repository.ShockEventRepository;
 import com.ponleu.model.SkillProfile;
 import com.ponleu.model.JobSeekerPreferences;
-import com.ponleu.enums.IdpoorChangeType;
 import com.ponleu.entity.ShockEvent;
 import com.ponleu.dto.request.ReturneeUpdate;
 import com.ponleu.dto.request.AddressPayload;
 import com.ponleu.dto.request.AssessmentPayload;
-import com.ponleu.dto.request.EquityCardPayload;
 import com.ponleu.dto.request.MemberPayload;
 import com.ponleu.dto.request.SkillEntry;
 import com.ponleu.dto.request.SubmissionListQuery;
@@ -29,13 +27,14 @@ import com.ponleu.enums.TaskActivityAction;
 import com.ponleu.exception.ApiException;
 import com.ponleu.exception.ErrorCode;
 import com.ponleu.model.FieldChange;
-import com.ponleu.model.IdpoorUpdateRecord;
+import com.ponleu.model.IdpoorReferralRecord;
 import com.ponleu.model.MlvtUpdateRecord;
 import com.ponleu.model.OutboundCall;
 import com.ponleu.model.OutboundEnvelope;
 import com.ponleu.repository.Filters;
 import com.ponleu.repository.SubmissionRepository;
 import com.ponleu.repository.TaskRepository;
+import com.ponleu.rule.HouseholdProfile;
 import com.ponleu.security.CurrentUser;
 import com.ponleu.security.PersonalDataProtector;
 import com.ponleu.util.JsonFields;
@@ -102,15 +101,18 @@ public class SubmissionService {
         save(task, SourceCode.MLVT, new OutboundEnvelope<>(transactionId(SourceCode.MLVT, task), now, task.getTaskNumber(), now.toLocalDate(),
                 List.of(labour), labourChanges(returnee, form)));
 
+        if (form.idpoorReferral() == null) {
+            return;
+        }
         IdpoorHousehold household = task.getHousehold();
         String householdId = form.household().householdId() != null ? form.household().householdId()
                 : household == null ? null : household.getHouseholdId();
-        IdpoorUpdateRecord idpoor = new IdpoorUpdateRecord(household == null ? IdpoorChangeType.NEW_HOUSEHOLD : IdpoorChangeType.UPDATE_HOUSEHOLD,
-                householdId, household == null ? null : household.getRegistrationStatus(),
-                household == null ? null : household.getRegistrationUnit(), card(household), assessment(household), withoutLine1(form.returnee().address()),
-                form.household().members(), now);
+        IdpoorReferralRecord referral = new IdpoorReferralRecord(IdpoorReferralRecord.HOUSEHOLD_REFERRAL, householdId,
+                form.idpoorReferral().reason(), HouseholdProfile.standing(household), assessment(household),
+                event.map(ShockEvent::getCamdxEventId).orElse(null), event.map(ShockEvent::getEventType).orElse(null),
+                event.map(ShockEvent::getOccurredOn).orElse(null), withoutLine1(form.returnee().address()), form.household().members(), now);
         save(task, SourceCode.IDPOOR, new OutboundEnvelope<>(transactionId(SourceCode.IDPOOR, task), now, task.getTaskNumber(),
-                now.toLocalDate(), List.of(idpoor), householdChanges(household, form, householdId)));
+                now.toLocalDate(), List.of(referral), householdChanges(household, form, householdId)));
     }
 
     @Transactional(readOnly = true)
@@ -213,11 +215,6 @@ public class SubmissionService {
 
     private static String transactionId(SourceCode target, Task task) {
         return "PONLEU-" + target + "-" + task.getTaskNumber();
-    }
-
-    private static EquityCardPayload card(IdpoorHousehold household) {
-        return household == null || household.getCardStatus() == null ? null
-                : new EquityCardPayload(household.getCardStatus(), household.getCardLevel(), household.getCardExpiresOn());
     }
 
     private static AssessmentPayload assessment(IdpoorHousehold household) {

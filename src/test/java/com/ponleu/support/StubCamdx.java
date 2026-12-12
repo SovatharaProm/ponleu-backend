@@ -82,9 +82,9 @@ public final class StubCamdx {
             Set<String> types = query.containsKey("event_type") ? Set.of(query.get("event_type").split(",")) : Set.of();
             respond(exchange, 200, page(filter("shockEvents", node -> matches(node, "area_id", query.get("area_id"))
                     && (types.isEmpty() || types.contains(node.path("event_type").asString()))), query));
-        } else if (path.equals("/mop/open-api/v1/coverages")) {
+        } else if (path.equals("/mop/open-api/v1/coverages") || path.equals("/mlvt/open-api/v1/coverages")) {
             respond(exchange, 200, page(filter("coverages", node -> matches(node, "programme_code", query.get("programme_code"))
-                    && matches(node, "household_id", query.get("household_id"))), query));
+                    && matches(node, "household_id", query.get("household_id")) && matches(node, "person_id", query.get("person_id"))), query));
         } else if (path.startsWith("/moi/open-api/v1/people/")) {
             single(exchange, filter("people", node -> node.path("id").asString().equals(path.substring(path.lastIndexOf('/') + 1))));
         } else if (path.startsWith("/moi/open-api/v1/households/")) {

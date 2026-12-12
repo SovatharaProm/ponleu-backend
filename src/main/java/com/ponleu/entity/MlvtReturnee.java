@@ -146,7 +146,7 @@ public class MlvtReturnee {
         return changed;
     }
 
-    public void addPendingChanges(List<String> changed) {
+    private void addPendingChanges(List<String> changed) {
         List<String> pending = new ArrayList<>(pendingChanges());
         changed.stream().filter(field -> !pending.contains(field)).forEach(pending::add);
         this.changedFields = pending.isEmpty() ? null : String.join(",", pending);

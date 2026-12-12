@@ -21,8 +21,6 @@ public record MlvtRecord(
         @NotNull Sex sex,
         @Past LocalDate dateOfBirth,
         @Pattern(regexp = "^\\+?[0-9]{8,15}$") String phone,
-        @Valid ImagePayload photo,
-        @Valid NationalIdCardPayload nationalIdCard,
         @NotNull @PastOrPresent LocalDate returnDate,
         @Pattern(regexp = "^[A-Z]{2}$") String returnFrom,
         ReturnReason returnReason,

@@ -4,12 +4,13 @@ import com.ponleu.dto.request.AddressPayload;
 import com.ponleu.dto.request.CloseRequest;
 import com.ponleu.dto.request.HoldRequest;
 import com.ponleu.dto.request.HouseholdUpdate;
+import com.ponleu.dto.request.IdpoorReferral;
 import com.ponleu.dto.request.MemberPayload;
 import com.ponleu.dto.request.ReturneeUpdate;
 import com.ponleu.dto.request.SkillEntry;
 import com.ponleu.dto.request.VisitForm;
 import com.ponleu.dto.response.FieldViolation;
-import com.ponleu.dto.response.HouseholdLookupResponse;
+import com.ponleu.dto.response.IdpoorStatusResponse;
 import com.ponleu.dto.response.TaskListItem;
 import com.ponleu.dto.response.VisitResponse;
 import com.ponleu.entity.IdpoorHousehold;
@@ -36,6 +37,7 @@ import com.ponleu.repository.IdpoorHouseholdRepository;
 import com.ponleu.repository.MlvtReturneeRepository;
 import com.ponleu.repository.TaskRepository;
 import com.ponleu.repository.TaskVisitRepository;
+import com.ponleu.rule.HouseholdProfile;
 import com.ponleu.security.CurrentUser;
 import com.ponleu.security.PersonalDataProtector;
 import com.ponleu.util.ImageDecoder;
@@ -150,7 +152,8 @@ public class TaskWorkService {
         Task task = own(user, taskId);
         return visits.findByTaskId(taskId)
                 .map(visit -> response(task, visit, read(visit), List.of()))
-                .orElseGet(() -> new VisitResponse(prefill(task), task.getHousehold() != null, null, null, false, List.of()));
+                .orElseGet(() -> new VisitResponse(prefill(task), task.getHousehold() != null, IdpoorStatusResponse.of(task.getHousehold()), null, null,
+                        false, List.of()));
     }
 
     public VisitResponse saveVisit(CurrentUser user, Long taskId, VisitForm submitted) {
@@ -208,14 +211,6 @@ public class TaskWorkService {
         return new DocumentContent(photo.getContentType(), imageStore.read(photo));
     }
 
-    @Transactional(readOnly = true)
-    public HouseholdLookupResponse lookupHousehold(CurrentUser user, Long taskId, String householdId) {
-        own(user, taskId);
-        IdpoorHousehold household = households.findByHouseholdId(householdId).orElseThrow(() -> new ApiException(ErrorCode.HOUSEHOLD_NOT_FOUND));
-        audit.record(user.id(), AuditAction.VIEW, AuditResource.TASK, taskId + ":HOUSEHOLD:" + householdId, null, AuditOutcome.ALLOWED);
-        return new HouseholdLookupResponse(householdUpdate(household), household.getReportedCommuneCode());
-    }
-
     public TaskListItem complete(CurrentUser user, Long taskId) {
         Task task = own(user, taskId);
         if (task.getStatus() != TaskStatus.IN_PROGRESS) {
@@ -247,7 +242,7 @@ public class TaskWorkService {
                 ? new HouseholdUpdate(null, List.of(new MemberPayload(returnee.getNationalId(), returnee.getFullNameKh(), returnee.getFullNameEn(),
                         returnee.getSex(), returnee.getDateOfBirth(), null, null, null, VitalStatus.ALIVE)))
                 : householdUpdate(task.getHousehold());
-        return new VisitForm(person, household, List.of(), null, null);
+        return new VisitForm(person, household, List.of(), null, null, null);
     }
 
     private static HouseholdUpdate householdUpdate(IdpoorHousehold household) {
@@ -266,6 +261,10 @@ public class TaskWorkService {
         if (!violations.isEmpty()) {
             throw new RequestValidationException(violations);
         }
+        IdpoorReferral referral = form.idpoorReferral() == null ? null : new IdpoorReferral(form.idpoorReferral().reason().strip());
+        if (referral != null && !HouseholdProfile.standing(task.getHousehold()).referralAllowed()) {
+            throw new ApiException(ErrorCode.IDPOOR_REFERRAL_NOT_ALLOWED);
+        }
         String labourNationalId = task.getRepresentative().getNationalId();
         ReturneeUpdate given = form.returnee();
         ReturneeUpdate person = labourNationalId == null ? given
@@ -275,7 +274,7 @@ public class TaskWorkService {
                 .map(skill -> skill.code() == SkillCode.OTHER ? skill
                         : new SkillEntry(skill.code(), null, skill.yearsExperience(), skill.level(), skill.learnedIn(), skill.certified()))
                 .toList();
-        return new VisitForm(person, form.household(), skills, form.jobPreferences(), isBlank(form.notes()) ? null : form.notes().strip());
+        return new VisitForm(person, form.household(), skills, form.jobPreferences(), isBlank(form.notes()) ? null : form.notes().strip(), referral);
     }
 
     private List<String> warnings(VisitForm form) {
@@ -296,7 +295,8 @@ public class TaskWorkService {
     }
 
     private VisitResponse response(Task task, TaskVisit visit, VisitForm form, List<String> warnings) {
-        return new VisitResponse(form, task.getHousehold() != null, visit.getSavedAt(), visit.getSubmittedAt(), visit.hasPhoto(), warnings);
+        return new VisitResponse(form, task.getHousehold() != null, IdpoorStatusResponse.of(task.getHousehold()), visit.getSavedAt(),
+                visit.getSubmittedAt(), visit.hasPhoto(), warnings);
     }
 
     private Task own(CurrentUser user, Long taskId) {

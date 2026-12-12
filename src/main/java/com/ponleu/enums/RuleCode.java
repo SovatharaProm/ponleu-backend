@@ -1,10 +1,9 @@
 package com.ponleu.enums;
 
 public enum RuleCode {
-    STILL_EMPLOYED("MLVT says the returnee has a job", false),
-    IDENTITY_UNKNOWN("MLVT sent no national ID, so IDPoor cannot be checked", true),
-    IDPOOR_UP_TO_DATE("IDPoor is assessing the household, or assessed it on or after the return", false),
-    INCOME_LOST("Returned without a confirmed job", true);
+    STILL_EMPLOYED("The person has a job", false),
+    IDENTITY_UNKNOWN("The person has no verified national ID", true),
+    INCOME_LOST("Lost their job and has no confirmed new one", true);
 
     private final String description;
     private final boolean visitNeeded;

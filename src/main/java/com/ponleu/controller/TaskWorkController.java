@@ -5,14 +5,12 @@ import com.ponleu.dto.request.HoldRequest;
 import com.ponleu.dto.request.RemarksRequest;
 import com.ponleu.dto.request.VisitForm;
 import com.ponleu.dto.response.ApiResponse;
-import com.ponleu.dto.response.HouseholdLookupResponse;
 import com.ponleu.dto.response.TaskListItem;
 import com.ponleu.dto.response.VisitResponse;
 import com.ponleu.model.DocumentContent;
 import com.ponleu.security.CurrentUser;
 import com.ponleu.service.TaskWorkService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Pattern;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -85,11 +83,5 @@ public class TaskWorkController {
     public ResponseEntity<byte[]> photo(CurrentUser user, @PathVariable Long taskId) {
         DocumentContent photo = work.photo(user, taskId);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(photo.contentType())).cacheControl(CacheControl.noStore()).body(photo.content());
-    }
-
-    @GetMapping("/households/{householdId}")
-    public ApiResponse<HouseholdLookupResponse> household(CurrentUser user, @PathVariable Long taskId,
-                                                         @PathVariable @Pattern(regexp = "^[A-Za-z0-9._-]{1,64}$") String householdId) {
-        return ApiResponse.ok(work.lookupHousehold(user, taskId, householdId));
     }
 }

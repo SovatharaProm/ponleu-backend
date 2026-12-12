@@ -1,7 +1,10 @@
 package com.ponleu.entity;
 
 import com.ponleu.enums.CommuneMatch;
+import com.ponleu.enums.CoverageStatus;
+import com.ponleu.enums.ShockEventStatus;
 import com.ponleu.enums.ShockEventType;
+import com.ponleu.model.CamdxCoverage;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -57,20 +60,40 @@ public class ShockEvent {
     @Column(name = "mlvt_returnee_id")
     private Long returneeId;
 
-    @Column(name = "sync_run_id", nullable = false, updatable = false)
-    private Long syncRunId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private ShockEventStatus status;
 
-    @Column(name = "first_seen_at", nullable = false, updatable = false)
-    private OffsetDateTime firstSeenAt;
+    @Column(name = "gather_error")
+    private String gatherError;
 
-    @Column(name = "last_synced_at", nullable = false)
-    private OffsetDateTime lastSyncedAt;
+    @Column(name = "gathered_at")
+    private OffsetDateTime gatheredAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "nssf_status")
+    private CoverageStatus nssfStatus;
+
+    @Column(name = "nssf_assessed_on")
+    private LocalDate nssfAssessedOn;
+
+    @Column(name = "nssf_valid_until")
+    private LocalDate nssfValidUntil;
+
+    @Column(name = "nssf_basis")
+    private String nssfBasis;
+
+    @Column(name = "nssf_record_ref")
+    private String nssfRecordRef;
+
+    @Column(name = "received_at", nullable = false, updatable = false)
+    private OffsetDateTime receivedAt;
 
     protected ShockEvent() {
     }
 
     public ShockEvent(String camdxEventId, String camdxPersonId, String camdxHouseholdId, String camdxAreaId, ShockEventType eventType,
-                      LocalDate occurredOn, String sourceRef, String sourceOwnerId, SourceArea area, Long syncRunId, OffsetDateTime at) {
+                      LocalDate occurredOn, String sourceRef, String sourceOwnerId, SourceArea area, OffsetDateTime receivedAt) {
         this.camdxEventId = camdxEventId;
         this.camdxPersonId = camdxPersonId;
         this.camdxHouseholdId = camdxHouseholdId;
@@ -81,13 +104,35 @@ public class ShockEvent {
         this.sourceOwnerId = sourceOwnerId;
         this.communeCode = area == null ? null : area.getCommuneCode();
         this.communeMatch = area == null ? null : area.getCommuneMatch();
-        this.syncRunId = syncRunId;
-        this.firstSeenAt = at;
-        this.lastSyncedAt = at;
+        this.status = ShockEventStatus.RECEIVED;
+        this.receivedAt = receivedAt;
     }
 
-    public void linkReturnee(Long returneeId) {
+    public void gathered(Long returneeId, CamdxCoverage nssf, CoverageStatus nssfStatus, OffsetDateTime at) {
         this.returneeId = returneeId;
+        this.nssfStatus = nssfStatus;
+        this.nssfAssessedOn = nssf == null ? null : nssf.assessedOn();
+        this.nssfValidUntil = nssf == null ? null : nssf.validUntil();
+        this.nssfBasis = nssf == null ? null : nssf.basis();
+        this.nssfRecordRef = nssf == null ? null : nssf.programRecordRef();
+        this.status = ShockEventStatus.GATHERED;
+        this.gatherError = null;
+        this.gatheredAt = at;
+    }
+
+    public void failed(String error) {
+        this.status = ShockEventStatus.FAILED;
+        this.gatherError = error.length() > 500 ? error.substring(0, 500) : error;
+        this.gatheredAt = null;
+    }
+
+    public void retry() {
+        this.status = ShockEventStatus.RECEIVED;
+        this.gatherError = null;
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public String getCamdxEventId() {
@@ -102,12 +147,24 @@ public class ShockEvent {
         return camdxHouseholdId;
     }
 
+    public String getCamdxAreaId() {
+        return camdxAreaId;
+    }
+
     public ShockEventType getEventType() {
         return eventType;
     }
 
     public LocalDate getOccurredOn() {
         return occurredOn;
+    }
+
+    public String getSourceRef() {
+        return sourceRef;
+    }
+
+    public String getSourceOwnerId() {
+        return sourceOwnerId;
     }
 
     public String getCommuneCode() {
@@ -120,5 +177,41 @@ public class ShockEvent {
 
     public Long getReturneeId() {
         return returneeId;
+    }
+
+    public ShockEventStatus getStatus() {
+        return status;
+    }
+
+    public String getGatherError() {
+        return gatherError;
+    }
+
+    public OffsetDateTime getGatheredAt() {
+        return gatheredAt;
+    }
+
+    public CoverageStatus getNssfStatus() {
+        return nssfStatus;
+    }
+
+    public LocalDate getNssfAssessedOn() {
+        return nssfAssessedOn;
+    }
+
+    public LocalDate getNssfValidUntil() {
+        return nssfValidUntil;
+    }
+
+    public String getNssfBasis() {
+        return nssfBasis;
+    }
+
+    public String getNssfRecordRef() {
+        return nssfRecordRef;
+    }
+
+    public OffsetDateTime getReceivedAt() {
+        return receivedAt;
     }
 }
