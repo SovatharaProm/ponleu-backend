@@ -1,14 +1,10 @@
 package com.ponleu.service;
 
 import com.ponleu.config.CamdxProperties;
-import com.ponleu.enums.AreaLevel;
-import com.ponleu.enums.ShockEventType;
 import com.ponleu.model.CamdxCoverage;
-import com.ponleu.model.CamdxGeoArea;
 import com.ponleu.model.CamdxHousehold;
 import com.ponleu.model.CamdxPage;
 import com.ponleu.model.CamdxPerson;
-import com.ponleu.model.CamdxShockEvent;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.util.ArrayList;
@@ -16,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -29,16 +24,11 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Component
 public class CamdxInboundClient {
 
-    private static final ParameterizedTypeReference<CamdxPage<CamdxGeoArea>> AREAS = new ParameterizedTypeReference<>() {
-    };
-    private static final ParameterizedTypeReference<CamdxPage<CamdxShockEvent>> EVENTS = new ParameterizedTypeReference<>() {
-    };
     private static final ParameterizedTypeReference<CamdxPage<CamdxCoverage>> COVERAGES = new ParameterizedTypeReference<>() {
     };
 
     private final CamdxProperties.Inbound inbound;
     private final RestClient http;
-    private final AtomicInteger calls = new AtomicInteger();
 
     public CamdxInboundClient(CamdxProperties properties) {
         this.inbound = properties.inbound();
@@ -52,18 +42,6 @@ public class CamdxInboundClient {
                 .build();
     }
 
-    public int calls() {
-        return calls.get();
-    }
-
-    public List<CamdxGeoArea> communeAreas() {
-        return all("/mop/open-api/v1/geo-areas", Map.of("level", AreaLevel.COMMUNE.name()), AREAS);
-    }
-
-    public List<CamdxShockEvent> jobLossEvents(String areaId) {
-        return all("/mosvy/open-api/v1/shock-events", Map.of("area_id", areaId, "event_type", ShockEventType.JOB_LOSS.name()), EVENTS);
-    }
-
     public CamdxPerson person(String personId) {
         return get(uri("/moi/open-api/v1/people/" + personId, Map.of()), CamdxPerson.class);
     }
@@ -73,8 +51,15 @@ public class CamdxInboundClient {
     }
 
     public Optional<CamdxCoverage> idpoorCoverage(String householdId) {
-        List<CamdxCoverage> coverages = all("/mop/open-api/v1/coverages", Map.of("programme_code", "IDPOOR", "household_id", householdId), COVERAGES);
-        return coverages.stream().max((left, right) -> compareDates(left, right));
+        return latest(all("/mop/open-api/v1/coverages", Map.of("programme_code", "IDPOOR", "household_id", householdId), COVERAGES));
+    }
+
+    public Optional<CamdxCoverage> nssfCoverage(String personId) {
+        return latest(all("/mlvt/open-api/v1/coverages", Map.of("programme_code", "NSSF", "person_id", personId), COVERAGES));
+    }
+
+    private static Optional<CamdxCoverage> latest(List<CamdxCoverage> coverages) {
+        return coverages.stream().max(CamdxInboundClient::compareDates);
     }
 
     private static int compareDates(CamdxCoverage left, CamdxCoverage right) {
@@ -110,7 +95,6 @@ public class CamdxInboundClient {
     }
 
     private <T> T get(URI uri, Class<T> type) {
-        calls.incrementAndGet();
         try {
             return http.get().uri(uri).retrieve().body(type);
         } catch (HttpClientErrorException.NotFound exception) {
@@ -119,7 +103,6 @@ public class CamdxInboundClient {
     }
 
     private <T> T get(URI uri, ParameterizedTypeReference<T> type) {
-        calls.incrementAndGet();
         return http.get().uri(uri).retrieve().body(type);
     }
 }

@@ -31,6 +31,7 @@ public class JobService {
 
     public boolean enqueue(JobType type, Long targetId, int maxAttempts) {
         return switch (type.target()) {
+            case SHOCK_EVENT -> jobs.enqueueShockEvent(type.name(), targetId, maxAttempts) == 1;
             case RETURNEE -> jobs.enqueue(type.name(), targetId, maxAttempts) == 1;
             case SUBMISSION -> jobs.enqueueSubmission(type.name(), targetId, maxAttempts) == 1;
         };

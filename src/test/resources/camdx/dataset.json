@@ -730,6 +730,26 @@
    "source_owner_id": "ORGANIZATION-0005",
    "program_record_ref": "COVERAGE-REF-0143",
    "basis": "HOUSEHOLD_ASSESSMENT"
+  },
+  {
+   "id": "COVERAGE-0030",
+   "programme_code": "NSSF",
+   "person_id": "PERSON-0083",
+   "status": "PENDING",
+   "assessed_on": "2026-12-01",
+   "source_owner_id": "ORGANIZATION-0006",
+   "program_record_ref": "COVERAGE-REF-0030",
+   "basis": "MEMBER_COVERAGE"
+  },
+  {
+   "id": "COVERAGE-0032",
+   "programme_code": "NSSF",
+   "person_id": "PERSON-0137",
+   "status": "PENDING",
+   "assessed_on": "2026-12-01",
+   "source_owner_id": "ORGANIZATION-0006",
+   "program_record_ref": "COVERAGE-REF-0032",
+   "basis": "MEMBER_COVERAGE"
   }
  ]
 }

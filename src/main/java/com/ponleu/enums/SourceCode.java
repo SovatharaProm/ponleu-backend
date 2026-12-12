@@ -5,7 +5,9 @@ import java.util.Optional;
 
 public enum SourceCode {
     MLVT,
-    IDPOOR;
+    IDPOOR,
+    MOSVY,
+    MOI;
 
     public static Optional<SourceCode> parse(String value) {
         return Arrays.stream(values()).filter(code -> code.name().equals(value)).findFirst();

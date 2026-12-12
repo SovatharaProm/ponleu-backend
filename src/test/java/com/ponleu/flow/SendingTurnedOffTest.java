@@ -22,6 +22,6 @@ class SendingTurnedOffTest extends IntegrationTest {
     void startsWithoutAMinistryAddressAndKeepsSendingOff() {
         assertThat(outbound.enabled()).isFalse();
         assertThat(api().get("/actuator/health", null).status()).isEqualTo(200);
-        assertThat(api().get("/api/v1/sync-runs/status", rootToken()).status()).isEqualTo(200);
+        assertThat(api().get("/api/v1/tasks/summary", rootToken()).status()).isEqualTo(200);
     }
 }

@@ -2,8 +2,11 @@ package com.ponleu.rule;
 
 import com.ponleu.entity.IdpoorHousehold;
 import com.ponleu.entity.IdpoorHouseholdMember;
+import com.ponleu.enums.AssessmentStatus;
 import com.ponleu.enums.DisabilityLevel;
 import com.ponleu.enums.HouseholdFlag;
+import com.ponleu.enums.IdpoorStanding;
+import com.ponleu.enums.RegistrationStatus;
 import com.ponleu.enums.RelationshipToHead;
 import com.ponleu.enums.Sex;
 import com.ponleu.enums.VitalStatus;
@@ -40,6 +43,18 @@ public final class HouseholdProfile {
             }
         }
         return flags;
+    }
+
+    public static IdpoorStanding standing(IdpoorHousehold household) {
+        if (household == null) {
+            return IdpoorStanding.NOT_REGISTERED;
+        }
+        if (household.getRegistrationStatus() == RegistrationStatus.REGISTERED) {
+            return IdpoorStanding.REGISTERED;
+        }
+        AssessmentStatus assessment = household.getAssessmentStatus();
+        return assessment == AssessmentStatus.PENDING || assessment == AssessmentStatus.IN_PROGRESS
+                ? IdpoorStanding.ASSESSMENT_IN_PROGRESS : IdpoorStanding.NOT_REGISTERED;
     }
 
     public static Integer age(LocalDate dateOfBirth, LocalDate today) {

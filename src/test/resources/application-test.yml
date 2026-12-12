@@ -5,10 +5,12 @@ ponleu:
     super-admin-username: root
     super-admin-password: root-test-password
   camdx:
+    push:
+      mosvy-client-id: KH/TEST/MOSVY/shock-events
+      mosvy-secret: test-only-mosvy-push-secret-with-enough-length
     inbound:
       base-url: http://127.0.0.1:1
       secret: test-only-camdx-secret
-      sync-enabled: false
       read-timeout: PT2S
     outbound:
       base-url: http://127.0.0.1:1

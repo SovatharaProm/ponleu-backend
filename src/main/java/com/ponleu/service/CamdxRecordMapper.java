@@ -6,6 +6,7 @@ import com.ponleu.dto.request.EquityCardPayload;
 import com.ponleu.dto.request.IdpoorRecord;
 import com.ponleu.dto.request.MemberPayload;
 import com.ponleu.dto.request.MlvtRecord;
+import com.ponleu.entity.ShockEvent;
 import com.ponleu.entity.SourceArea;
 import com.ponleu.enums.AssessmentStatus;
 import com.ponleu.enums.CoverageStatus;
@@ -18,13 +19,11 @@ import com.ponleu.enums.RegistrationUnit;
 import com.ponleu.enums.RelationshipToHead;
 import com.ponleu.enums.ReturnReason;
 import com.ponleu.enums.Sex;
-import com.ponleu.enums.ShockEventType;
 import com.ponleu.model.CamdxCase;
 import com.ponleu.model.CamdxCoverage;
 import com.ponleu.model.CamdxHousehold;
 import com.ponleu.model.CamdxPerson;
 import com.ponleu.model.CamdxRelationship;
-import com.ponleu.model.CamdxShockEvent;
 import com.ponleu.util.Countries;
 import com.ponleu.util.Enums;
 import java.time.LocalDate;
@@ -38,35 +37,31 @@ import org.springframework.stereotype.Component;
 @Component
 public class CamdxRecordMapper {
 
-
     private static final ZoneOffset CAMBODIA_OFFSET = ZoneOffset.ofHours(7);
 
-    public MlvtRecord returnee(CamdxCase camdxCase, ShockEventType type, SourceArea area) {
-        CamdxShockEvent event = camdxCase.event();
+    public MlvtRecord returnee(CamdxCase camdxCase, SourceArea area) {
+        ShockEvent event = camdxCase.event();
         CamdxPerson person = camdxCase.person();
-        boolean jobLoss = type == ShockEventType.JOB_LOSS;
-        return new MlvtRecord(event.id(), identity(person), khmerName(person), person.fullName(), sex(person), person.dob(), null, null, null,
-                event.occurredOn(), jobLoss ? Countries.CAMBODIA : null, jobLoss ? ReturnReason.JOB_LOSS : null,
-                jobLoss ? EmploymentStatus.UNEMPLOYED : null, address(area), startOf(event.occurredOn()));
+        return new MlvtRecord(event.getCamdxEventId(), identity(person), khmerName(person), person.fullName(), sex(person), person.dob(), null,
+                event.getOccurredOn(), Countries.CAMBODIA, ReturnReason.JOB_LOSS, EmploymentStatus.UNEMPLOYED, address(area),
+                startOf(event.getOccurredOn()));
     }
 
     public Optional<IdpoorRecord> household(CamdxCase camdxCase, SourceArea area, LocalDate today) {
         CamdxHousehold household = camdxCase.household();
+        if (household == null || camdxCase.members().isEmpty()) {
+            return Optional.empty();
+        }
         CamdxCoverage coverage = camdxCase.idpoor();
-        if (household == null || coverage == null || camdxCase.members().isEmpty()) {
-            return Optional.empty();
-        }
-        Optional<CoverageStatus> status = Enums.parse(CoverageStatus.class, coverage.status());
-        if (status.isEmpty() || status.get() == CoverageStatus.NOT_ELIGIBLE) {
-            return Optional.empty();
-        }
-        boolean eligible = status.get() == CoverageStatus.ELIGIBLE;
+        CoverageStatus status = coverage == null ? null : Enums.parse(CoverageStatus.class, coverage.status()).orElse(null);
+        boolean eligible = status == CoverageStatus.ELIGIBLE;
         EquityCardPayload card = eligible ? new EquityCardPayload(cardStatus(coverage.validUntil(), today), null, coverage.validUntil()) : null;
-        AssessmentPayload assessment = new AssessmentPayload(eligible ? AssessmentStatus.COMPLETED : AssessmentStatus.PENDING,
-                coverage.programRecordRef(), coverage.assessedOn());
-        return Optional.of(new IdpoorRecord(household.householdId(), eligible ? RegistrationStatus.REGISTERED : null, RegistrationUnit.HOUSEHOLD,
-                card, assessment, address(area), members(camdxCase), startOf(coverage.assessedOn() == null ? camdxCase.event().occurredOn()
-                : coverage.assessedOn())));
+        AssessmentPayload assessment = status == null ? null
+                : new AssessmentPayload(status == CoverageStatus.PENDING ? AssessmentStatus.PENDING : AssessmentStatus.COMPLETED,
+                        coverage.programRecordRef(), coverage.assessedOn());
+        LocalDate asOf = coverage == null || coverage.assessedOn() == null ? camdxCase.event().getOccurredOn() : coverage.assessedOn();
+        return Optional.of(new IdpoorRecord(household.householdId(), eligible ? RegistrationStatus.REGISTERED : RegistrationStatus.NOT_REGISTERED,
+                RegistrationUnit.HOUSEHOLD, card, assessment, address(area), members(camdxCase), startOf(asOf)));
     }
 
     private List<MemberPayload> members(CamdxCase camdxCase) {

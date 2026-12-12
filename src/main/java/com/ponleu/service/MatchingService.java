@@ -4,13 +4,17 @@ import com.ponleu.dto.response.MatchEvidence;
 import com.ponleu.entity.IdpoorHousehold;
 import com.ponleu.entity.IdpoorHouseholdMember;
 import com.ponleu.entity.MlvtReturnee;
+import com.ponleu.entity.ShockEvent;
 import com.ponleu.enums.EvidenceResult;
 import com.ponleu.enums.MatchResult;
 import com.ponleu.model.MatchOutcome;
 import com.ponleu.repository.IdpoorHouseholdMemberRepository;
+import com.ponleu.repository.IdpoorHouseholdRepository;
+import com.ponleu.repository.ShockEventRepository;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,12 +24,26 @@ import org.springframework.transaction.annotation.Transactional;
 public class MatchingService {
 
     private final IdpoorHouseholdMemberRepository members;
+    private final IdpoorHouseholdRepository households;
+    private final ShockEventRepository shockEvents;
 
-    public MatchingService(IdpoorHouseholdMemberRepository members) {
+    public MatchingService(IdpoorHouseholdMemberRepository members, IdpoorHouseholdRepository households, ShockEventRepository shockEvents) {
         this.members = members;
+        this.households = households;
+        this.shockEvents = shockEvents;
     }
 
     public MatchOutcome match(MlvtReturnee returnee) {
+        Optional<IdpoorHousehold> reported = shockEvents.findFirstByReturneeIdOrderByIdDesc(returnee.getId())
+                .map(ShockEvent::getCamdxHouseholdId)
+                .flatMap(households::findByHouseholdId);
+        if (reported.isPresent()) {
+            List<String> differing = evidence(returnee, reported.get()).stream()
+                    .filter(evidence -> evidence.result() == EvidenceResult.DIFFERENT)
+                    .map(MatchEvidence::field)
+                    .toList();
+            return new MatchOutcome(differing.isEmpty() ? MatchResult.MATCHED : MatchResult.DETAILS_DIFFER, reported.get(), differing);
+        }
         if (returnee.getNationalIdHash() == null) {
             return MatchOutcome.notChecked();
         }

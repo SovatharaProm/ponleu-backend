@@ -6,8 +6,8 @@ import com.ponleu.enums.AssessmentStatus;
 import com.ponleu.enums.AuditAction;
 import com.ponleu.enums.AuditOutcome;
 import com.ponleu.enums.AuditResource;
+import com.ponleu.enums.CoverageStatus;
 import com.ponleu.enums.DisabilityLevel;
-import com.ponleu.enums.DocumentType;
 import com.ponleu.enums.EmploymentStatus;
 import com.ponleu.enums.ExchangeDirection;
 import com.ponleu.enums.ExchangeOutcome;
@@ -31,8 +31,7 @@ import com.ponleu.enums.AreaLevel;
 import com.ponleu.enums.CommuneMatch;
 import com.ponleu.enums.ShockEventType;
 import com.ponleu.enums.SourceCode;
-import com.ponleu.enums.SyncRunStatus;
-import com.ponleu.enums.SyncTrigger;
+import com.ponleu.enums.ShockEventStatus;
 import com.ponleu.enums.SubmissionStatus;
 import com.ponleu.enums.TaskActivityAction;
 import com.ponleu.enums.TaskOutcome;
@@ -66,7 +65,6 @@ class EnumSchemaConsistencyTest extends IntegrationTest {
                 Arguments.of("mlvt_returnees_sex_check", Sex.class),
                 Arguments.of("mlvt_returnees_return_reason_check", ReturnReason.class),
                 Arguments.of("mlvt_returnees_employment_status_check", EmploymentStatus.class),
-                Arguments.of("person_documents_document_type_check", DocumentType.class),
                 Arguments.of("idpoor_households_registration_status_check", RegistrationStatus.class),
                 Arguments.of("idpoor_households_registration_unit_check", RegistrationUnit.class),
                 Arguments.of("idpoor_households_card_status_check", EquityCardStatus.class),
@@ -98,8 +96,8 @@ class EnumSchemaConsistencyTest extends IntegrationTest {
                 Arguments.of("source_areas_commune_match_check", CommuneMatch.class),
                 Arguments.of("shock_events_event_type_check", ShockEventType.class),
                 Arguments.of("shock_events_commune_match_check", CommuneMatch.class),
-                Arguments.of("sync_runs_trigger_type_check", SyncTrigger.class),
-                Arguments.of("sync_runs_status_check", SyncRunStatus.class));
+                Arguments.of("shock_events_status_check", ShockEventStatus.class),
+                Arguments.of("shock_events_nssf_status_check", CoverageStatus.class));
     }
 
     @ParameterizedTest(name = "{0} matches {1}")

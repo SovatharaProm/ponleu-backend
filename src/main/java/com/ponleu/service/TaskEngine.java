@@ -189,10 +189,10 @@ public class TaskEngine {
     private static String describe(MatchOutcome match, MatchOutcome usable) {
         String household = match.household() == null ? "" : " household " + match.household().getHouseholdId();
         String text = switch (match.result()) {
-            case MATCHED -> "Matched IDPoor" + household;
-            case DETAILS_DIFFER -> "Matched IDPoor" + household + ", but these details differ: " + String.join(", ", match.differingFields());
-            case NO_IDPOOR_DATA -> "No IDPoor data received";
-            case NOT_CHECKED -> "No national ID to match with IDPoor";
+            case MATCHED -> "Linked" + household;
+            case DETAILS_DIFFER -> "Linked" + household + ", but these details differ: " + String.join(", ", match.differingFields());
+            case NO_IDPOOR_DATA -> "No household data received";
+            case NOT_CHECKED -> "No national ID or household to link";
         };
         return usable.household() == null && match.household() != null ? text + ". That household already has another open task" : text;
     }

@@ -6,6 +6,7 @@ public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Request validation failed"),
     MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "Request body could not be read"),
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Authentication is required"),
+    PUSH_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "Unknown CamDX client, or the signature or timestamp is invalid"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Invalid username or password"),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "Refresh token is invalid, expired or revoked"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "You do not have permission to perform this action"),
@@ -36,14 +37,14 @@ public enum ErrorCode {
     VISIT_FORM_REQUIRED(HttpStatus.CONFLICT, "Save the visit form before completing"),
     VISIT_PHOTO_REQUIRED(HttpStatus.CONFLICT, "Upload the visit photo before completing"),
     INVALID_PHOTO(HttpStatus.BAD_REQUEST, "The visit photo must be a JPEG or PNG image of at most 5 MB"),
-    HOUSEHOLD_NOT_FOUND(HttpStatus.NOT_FOUND, "This household is not in the IDPoor data PONLEU received; enter its details"),
     DUPLICATE_TASK_NOT_FOUND(HttpStatus.NOT_FOUND, "The task this one duplicates was not found"),
     SUBMISSION_NOT_FOUND(HttpStatus.NOT_FOUND, "Submission not found"),
     SUBMISSION_NOT_FAILED(HttpStatus.CONFLICT, "Only a failed submission can be sent again"),
     SENDING_TURNED_OFF(HttpStatus.CONFLICT, "Sending to ministries is turned off on this server"),
     JOB_NOT_FAILED(HttpStatus.CONFLICT, "Only failed jobs can be retried"),
-    SYNC_IN_PROGRESS(HttpStatus.CONFLICT, "A CamDX sync is already running"),
     DATA_CONFLICT(HttpStatus.CONFLICT, "The change conflicts with existing data"),
+    EVENT_TYPE_NOT_HANDLED(HttpStatus.UNPROCESSABLE_CONTENT, "PONLEU only handles JOB_LOSS shock events"),
+    IDPOOR_REFERRAL_NOT_ALLOWED(HttpStatus.CONFLICT, "IDPoor already registered or is assessing this household; no referral is needed"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error");
 
     private final HttpStatus status;

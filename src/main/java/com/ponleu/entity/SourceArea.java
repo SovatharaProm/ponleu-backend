@@ -49,22 +49,6 @@ public class SourceArea {
     protected SourceArea() {
     }
 
-    public SourceArea(String camdxAreaId) {
-        this.camdxAreaId = camdxAreaId;
-    }
-
-    public void describe(String camdxAreaCode, AreaLevel level, String nameKh, String nameEn, String parentCode) {
-        this.camdxAreaCode = camdxAreaCode;
-        this.level = level;
-        this.nameKh = nameKh;
-        this.nameEn = nameEn;
-        this.parentCode = parentCode;
-    }
-
-    public boolean isLinked() {
-        return communeCode != null;
-    }
-
     public Long getId() {
         return id;
     }

@@ -5,17 +5,10 @@ import com.ponleu.dto.response.ApiResponse;
 import com.ponleu.dto.response.TaskDetailResponse;
 import com.ponleu.dto.response.TaskListItem;
 import com.ponleu.dto.response.TaskSummaryResponse;
-import com.ponleu.enums.DocumentType;
-import com.ponleu.model.DocumentContent;
 import com.ponleu.model.ListQuery;
 import com.ponleu.security.CurrentUser;
 import com.ponleu.service.TaskQueryService;
 import java.util.List;
-import org.springframework.http.CacheControl;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -44,15 +37,5 @@ public class TaskController {
     @GetMapping("/{taskId}")
     public ApiResponse<TaskDetailResponse> detail(CurrentUser user, @PathVariable Long taskId) {
         return ApiResponse.ok(taskQueries.detail(user, taskId));
-    }
-
-    @GetMapping("/{taskId}/documents/{type}")
-    public ResponseEntity<byte[]> document(CurrentUser user, @PathVariable Long taskId, @PathVariable DocumentType type) {
-        DocumentContent document = taskQueries.document(user, taskId, type);
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(document.contentType()))
-                .cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().build().toString())
-                .body(document.content());
     }
 }

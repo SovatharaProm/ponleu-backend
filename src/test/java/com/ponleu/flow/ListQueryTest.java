@@ -49,7 +49,7 @@ class ListQueryTest extends IntegrationTest {
         ApiClient.Response first = get("/tasks?filter[assignee]=none&per_page=2");
         ApiClient.Response second = get("/tasks?filter[assignee]=none&per_page=2&page=2");
 
-        assertThat(total).isEqualTo(15);
+        assertThat(total).isEqualTo(16);
         JsonNode meta = first.meta();
         assertThat(meta.path("current_page").asInt()).isEqualTo(1);
         assertThat(meta.path("per_page").asInt()).isEqualTo(2);

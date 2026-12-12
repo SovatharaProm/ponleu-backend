@@ -14,6 +14,5 @@ public enum Permission {
     COMMUNE_ASSIGN,
     JOB_VIEW,
     JOB_RETRY,
-    SYNC_RUN,
     OWN_STATS_VIEW
 }

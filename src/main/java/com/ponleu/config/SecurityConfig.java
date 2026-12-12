@@ -44,6 +44,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS.toArray(String[]::new)).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/camdx/shock-events").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/password").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/roles").hasAuthority(Permission.USER_VIEW.name())
                         .requestMatchers(HttpMethod.POST, "/api/v1/users/*/transfer").hasAuthority(Permission.USER_MANAGE.name())
@@ -53,7 +54,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/users", "/api/v1/users/**").hasAuthority(Permission.USER_MANAGE.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/dashboard").hasAuthority(Permission.DASHBOARD_VIEW.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/me").hasAuthority(Permission.OWN_STATS_VIEW.name())
-                        .requestMatchers("/api/v1/sync-runs", "/api/v1/sync-runs/**").hasAuthority(Permission.SYNC_RUN.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/exchange-logs").hasAuthority(Permission.EXCHANGE_LOG_VIEW.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/jobs", "/api/v1/submissions").hasAuthority(Permission.JOB_VIEW.name())
                         .requestMatchers(HttpMethod.POST, "/api/v1/jobs/*/retry").hasAuthority(Permission.JOB_RETRY.name())

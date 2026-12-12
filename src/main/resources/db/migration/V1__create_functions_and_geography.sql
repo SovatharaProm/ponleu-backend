@@ -1,3 +1,18 @@
+CREATE FUNCTION set_updated_at() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.updated_at := now();
+    RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION reject_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION '% is append-only', TG_TABLE_NAME USING ERRCODE = 'restrict_violation';
+END;
+$$;
+
 CREATE TABLE provinces (
     code text PRIMARY KEY,
     name_kh text NOT NULL,
@@ -39,3 +54,26 @@ CREATE TABLE villages (
 
 CREATE UNIQUE INDEX villages_code_key ON villages (code) WHERE validation_status = 'VALID';
 CREATE INDEX villages_commune_code_idx ON villages (commune_code);
+
+CREATE TABLE source_areas (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    camdx_area_id text NOT NULL UNIQUE,
+    camdx_area_code text NOT NULL,
+    level text NOT NULL,
+    name_kh text NOT NULL,
+    name_en text NOT NULL,
+    parent_code text,
+    commune_code text REFERENCES communes (code),
+    commune_match text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT source_areas_camdx_area_id_check CHECK (camdx_area_id ~ '^[A-Za-z0-9._-]{1,64}$'),
+    CONSTRAINT source_areas_level_check CHECK (level IN ('PROVINCE', 'DISTRICT', 'COMMUNE', 'VILLAGE')),
+    CONSTRAINT source_areas_commune_match_check CHECK (commune_match IN ('EXACT', 'SPLIT')),
+    CONSTRAINT source_areas_commune_check CHECK ((commune_code IS NULL) = (commune_match IS NULL))
+);
+
+CREATE INDEX source_areas_commune_code_idx ON source_areas (commune_code) WHERE commune_code IS NOT NULL;
+
+CREATE TRIGGER source_areas_set_updated_at BEFORE UPDATE ON source_areas
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
