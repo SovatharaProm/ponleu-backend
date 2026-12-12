@@ -58,6 +58,8 @@ ponleu:
       idpoor-path: /idpoor/households/updates
       connect-timeout: PT5S
       read-timeout: PT20S
+  migration:
+    fresh: ${DB_MIGRATE_FRESH:false}
   personal-data:
     secret: ${PERSONAL_DATA_SECRET}
   jobs:
