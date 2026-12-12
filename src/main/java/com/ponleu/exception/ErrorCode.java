@@ -40,6 +40,7 @@ public enum ErrorCode {
     DUPLICATE_TASK_NOT_FOUND(HttpStatus.NOT_FOUND, "The task this one duplicates was not found"),
     SUBMISSION_NOT_FOUND(HttpStatus.NOT_FOUND, "Submission not found"),
     SUBMISSION_NOT_FAILED(HttpStatus.CONFLICT, "Only a failed submission can be sent again"),
+    SENDING_TURNED_OFF(HttpStatus.CONFLICT, "Sending to ministries is turned off on this server"),
     JOB_NOT_FAILED(HttpStatus.CONFLICT, "Only failed jobs can be retried"),
     SYNC_IN_PROGRESS(HttpStatus.CONFLICT, "A CamDX sync is already running"),
     DATA_CONFLICT(HttpStatus.CONFLICT, "The change conflicts with existing data"),
