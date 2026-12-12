@@ -10,9 +10,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.Generated;
 
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class UserAccount {
 
@@ -45,6 +47,15 @@ public class UserAccount {
 
     @Column(name = "created_by_id")
     private Long createdBy;
+
+    @Column(name = "suspended_at")
+    private OffsetDateTime suspendedAt;
+
+    @Column(name = "suspended_by_id")
+    private Long suspendedById;
+
+    @Column(name = "suspension_reason")
+    private String suspensionReason;
 
     @Generated
     @Column(name = "created_at", insertable = false, updatable = false)
@@ -122,7 +133,29 @@ public class UserAccount {
         this.role = role;
     }
 
-    public void changeActive(boolean active) {
-        this.active = active;
+    public void suspend(Long suspendedById, String reason, OffsetDateTime at) {
+        this.active = false;
+        this.suspendedAt = at;
+        this.suspendedById = suspendedById;
+        this.suspensionReason = reason;
+    }
+
+    public void reinstate() {
+        this.active = true;
+        this.suspendedAt = null;
+        this.suspendedById = null;
+        this.suspensionReason = null;
+    }
+
+    public OffsetDateTime getSuspendedAt() {
+        return suspendedAt;
+    }
+
+    public Long getSuspendedById() {
+        return suspendedById;
+    }
+
+    public String getSuspensionReason() {
+        return suspensionReason;
     }
 }

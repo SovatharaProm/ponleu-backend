@@ -242,12 +242,12 @@ public class TaskWorkService {
         MlvtReturnee returnee = task.getRepresentative();
         ReturneeUpdate person = new ReturneeUpdate(returnee.getNationalId(), returnee.getEmploymentStatus(), returnee.getPhone(),
                 new AddressPayload(returnee.getAddressLine1(), returnee.getReportedProvinceCode(), returnee.getReportedDistrictCode(),
-                        returnee.getReportedCommuneCode(), returnee.getReportedVillageCode()));
+                        returnee.getReportedCommuneCode(), returnee.getReportedVillageCode()), returnee.getReturnFrom(), returnee.getReturnReason(), null);
         HouseholdUpdate household = task.getHousehold() == null
                 ? new HouseholdUpdate(null, List.of(new MemberPayload(returnee.getNationalId(), returnee.getFullNameKh(), returnee.getFullNameEn(),
                         returnee.getSex(), returnee.getDateOfBirth(), null, null, null, VitalStatus.ALIVE)))
                 : householdUpdate(task.getHousehold());
-        return new VisitForm(person, household, List.of(), null);
+        return new VisitForm(person, household, List.of(), null, null);
     }
 
     private static HouseholdUpdate householdUpdate(IdpoorHousehold household) {
@@ -267,12 +267,15 @@ public class TaskWorkService {
             throw new RequestValidationException(violations);
         }
         String labourNationalId = task.getRepresentative().getNationalId();
-        ReturneeUpdate person = labourNationalId == null ? form.returnee()
-                : new ReturneeUpdate(labourNationalId, form.returnee().employmentStatus(), form.returnee().phone(), form.returnee().address());
+        ReturneeUpdate given = form.returnee();
+        ReturneeUpdate person = labourNationalId == null ? given
+                : new ReturneeUpdate(labourNationalId, given.employmentStatus(), given.phone(), given.address(), given.returnFrom(),
+                        given.returnReason(), given.lastJob());
         List<SkillEntry> skills = form.skills().stream()
-                .map(skill -> skill.code() == SkillCode.OTHER ? skill : new SkillEntry(skill.code(), null, skill.yearsExperience()))
+                .map(skill -> skill.code() == SkillCode.OTHER ? skill
+                        : new SkillEntry(skill.code(), null, skill.yearsExperience(), skill.level(), skill.learnedIn(), skill.certified()))
                 .toList();
-        return new VisitForm(person, form.household(), skills, isBlank(form.notes()) ? null : form.notes().strip());
+        return new VisitForm(person, form.household(), skills, form.jobPreferences(), isBlank(form.notes()) ? null : form.notes().strip());
     }
 
     private List<String> warnings(VisitForm form) {

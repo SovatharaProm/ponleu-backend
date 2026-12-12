@@ -5,13 +5,11 @@ ponleu:
     super-admin-username: root
     super-admin-password: root-test-password
   camdx:
-    clients:
-      - client-id: KH/TEST/MLVT/returnees
-        source: MLVT
-        secret: test-only-mlvt-secret-with-enough-length
-      - client-id: KH/TEST/MOP/idpoor
-        source: IDPOOR
-        secret: test-only-idpoor-secret-with-enough-length
+    inbound:
+      base-url: http://127.0.0.1:1
+      secret: test-only-camdx-secret
+      sync-enabled: false
+      read-timeout: PT2S
     outbound:
       base-url: http://127.0.0.1:1
       client-id: KH/TEST/PONLEU/engine

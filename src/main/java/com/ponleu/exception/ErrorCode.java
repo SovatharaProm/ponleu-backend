@@ -5,12 +5,9 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Request validation failed"),
     MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "Request body could not be read"),
-    TOO_MANY_RECORDS(HttpStatus.BAD_REQUEST, "The push holds more records than allowed"),
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Authentication is required"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Invalid username or password"),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "Refresh token is invalid, expired or revoked"),
-    UNKNOWN_CLIENT(HttpStatus.UNAUTHORIZED, "CamDX client is missing or not recognised"),
-    INVALID_SIGNATURE(HttpStatus.UNAUTHORIZED, "CamDX signature is missing, invalid or expired"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "You do not have permission to perform this action"),
     ROLE_NOT_ALLOWED(HttpStatus.FORBIDDEN, "You cannot manage accounts with this role"),
     PASSWORD_CHANGE_REQUIRED(HttpStatus.FORBIDDEN, "Change your temporary password before continuing"),
@@ -26,6 +23,9 @@ public enum ErrorCode {
     SOURCE_DISABLED(HttpStatus.CONFLICT, "This data source is disabled"),
     USERNAME_TAKEN(HttpStatus.CONFLICT, "Username is already taken"),
     EMAIL_TAKEN(HttpStatus.CONFLICT, "Email is already used by another account"),
+    USER_ALREADY_SUSPENDED(HttpStatus.CONFLICT, "The user is already suspended"),
+    USER_NOT_SUSPENDED(HttpStatus.CONFLICT, "The user is not suspended"),
+    ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "This account is suspended; ask an administrator to restore it"),
     OFFICER_HAS_OPEN_TASKS(HttpStatus.CONFLICT, "The officer still has open tasks; finish or hand them over first"),
     NOT_AN_OFFICER(HttpStatus.CONFLICT, "Communes and tasks can only be assigned to active officers"),
     OFFICER_NOT_IN_COMMUNE(HttpStatus.CONFLICT, "The officer does not cover the task's commune"),
@@ -41,6 +41,7 @@ public enum ErrorCode {
     SUBMISSION_NOT_FOUND(HttpStatus.NOT_FOUND, "Submission not found"),
     SUBMISSION_NOT_FAILED(HttpStatus.CONFLICT, "Only a failed submission can be sent again"),
     JOB_NOT_FAILED(HttpStatus.CONFLICT, "Only failed jobs can be retried"),
+    SYNC_IN_PROGRESS(HttpStatus.CONFLICT, "A CamDX sync is already running"),
     DATA_CONFLICT(HttpStatus.CONFLICT, "The change conflicts with existing data"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error");
 

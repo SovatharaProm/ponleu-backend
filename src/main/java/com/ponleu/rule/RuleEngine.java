@@ -13,6 +13,7 @@ import com.ponleu.enums.RuleCode;
 import com.ponleu.enums.TaskType;
 import com.ponleu.model.Decision;
 import com.ponleu.model.MatchOutcome;
+import com.ponleu.util.Countries;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -68,8 +69,13 @@ public class RuleEngine {
 
     private static String returned(MlvtReturnee returnee) {
         String employment = returnee.getEmploymentStatus() == null ? "MLVT has no employment status" : "Unemployed";
-        return "Returned " + DATE.format(returnee.getReturnDate()) + " from " + returnee.getReturnFrom() + " after "
-                + returnee.getReturnReason().description() + ". " + employment + ".";
+        String date = DATE.format(returnee.getReturnDate());
+        if (Countries.CAMBODIA.equals(returnee.getReturnFrom())) {
+            return "Lost their job on " + date + ". " + employment + ".";
+        }
+        String reason = returnee.getReturnReason() == null ? "" : " after " + returnee.getReturnReason().description();
+        String from = returnee.getReturnFrom() == null ? "Returned from abroad on " + date : "Returned " + date + " from " + returnee.getReturnFrom();
+        return from + reason + ". " + employment + ".";
     }
 
     private static String assessment(IdpoorHousehold household) {
@@ -96,7 +102,8 @@ public class RuleEngine {
             String expiry = household.getCardExpiresOn() == null ? "" : " on " + DATE.format(household.getCardExpiresOn());
             return "Household " + id + "'s equity card expired" + expiry + ".";
         }
-        return "Household " + id + " holds an active " + household.getCardLevel() + " equity card, but its income has changed.";
+        String level = household.getCardLevel() == null ? "" : household.getCardLevel() + " ";
+        return "Household " + id + " holds an active " + level + "equity card, but its income has changed.";
     }
 
     private static String differences(MatchOutcome match) {

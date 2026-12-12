@@ -1,5 +1,6 @@
 package com.ponleu.service;
 
+import com.ponleu.dto.response.UserStatusChangeResponse;
 import com.ponleu.dto.request.CreateUserRequest;
 import com.ponleu.dto.request.UpdateUserRequest;
 import com.ponleu.dto.request.UserListQuery;
@@ -110,17 +111,27 @@ public class UserManagementService {
         }
         users.flush();
         if (Boolean.TRUE.equals(request.active()) && !target.isActive()) {
-            userAdmin.updateStatus(actor, userId, true);
+            userAdmin.unsuspend(actor, userId);
         }
         if (request.communeCodes() != null && (target.getRole() == Role.OFFICER || !request.communeCodes().isEmpty())) {
             requireCommuneAssignment(actor, target.getRole());
             communeAssignments.replace(actor, userId, request.communeCodes());
         }
         if (Boolean.FALSE.equals(request.active()) && target.isActive()) {
-            userAdmin.updateStatus(actor, userId, false);
+            userAdmin.suspend(actor, userId, null);
         }
         audit.record(actor.id(), AuditAction.UPDATE, AuditResource.USER, userId.toString(), null, AuditOutcome.ALLOWED);
         return userAdmin.detail(userId);
+    }
+
+    @Transactional
+    public UserStatusChangeResponse suspend(CurrentUser actor, Long userId, String reason) {
+        return userAdmin.suspend(actor, userId, reason);
+    }
+
+    @Transactional
+    public UserStatusChangeResponse unsuspend(CurrentUser actor, Long userId) {
+        return userAdmin.unsuspend(actor, userId);
     }
 
     @Transactional
@@ -141,6 +152,9 @@ public class UserManagementService {
         }
         if (target.getRole() == Role.OFFICER && tasks.hasOpenAssignedTo(target.getId())) {
             throw new ApiException(ErrorCode.OFFICER_HAS_OPEN_TASKS);
+        }
+        if (target.getRole() == Role.OFFICER) {
+            communeAssignments.revokeAll(actor, target);
         }
         target.changeRole(role);
     }

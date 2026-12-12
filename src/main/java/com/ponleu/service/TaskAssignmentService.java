@@ -1,5 +1,6 @@
 package com.ponleu.service;
 
+import com.ponleu.model.ReleaseResult;
 import com.ponleu.dto.request.AssignTaskRequest;
 import com.ponleu.dto.response.TaskListItem;
 import com.ponleu.entity.Commune;
@@ -64,24 +65,44 @@ public class TaskAssignmentService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void assignWaiting(Collection<String> communeCodes, Long performedById) {
+    public int assignWaiting(Collection<String> communeCodes, Long performedById) {
         if (communeCodes.isEmpty()) {
-            return;
+            return 0;
         }
-        tasks.findWaiting(UnassignedReason.NO_OFFICER_FOR_COMMUNE, communeCodes).forEach(task -> autoAssign(task, null, NO_EXCLUDED_OFFICER, performedById));
+        int assigned = 0;
+        for (Task task : tasks.findWaiting(UnassignedReason.NO_OFFICER_FOR_COMMUNE, communeCodes)) {
+            autoAssign(task, null, NO_EXCLUDED_OFFICER, performedById);
+            if (task.getAssignedOfficer() != null) {
+                assigned++;
+            }
+        }
+        return assigned;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void releaseOfficer(Long officerId, String communeCode, Long performedById) {
+    public void lockCommunes(Collection<String> communeCodes) {
+        communeCodes.stream().distinct().sorted().forEach(code -> locks.acquire("commune-assignment:" + code));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public ReleaseResult releaseOfficer(Long officerId, String communeCode, Long performedById, String why) {
+        int reassigned = 0;
+        int waiting = 0;
         for (Task task : tasks.findOpenAssignedTo(officerId, communeCode)) {
             if (task.getStatus() != TaskStatus.PENDING) {
                 TaskStatus from = task.getStatus();
                 task.returnToPending();
-                activities.statusChanged(task, from, "The assigned officer no longer covers this commune", performedById);
+                activities.statusChanged(task, from, why, performedById);
             }
             autoAssign(task, task.getAssignedOfficer(), officerId, performedById);
+            if (task.getAssignedOfficer() == null) {
+                waiting++;
+            } else {
+                reassigned++;
+            }
         }
         tasks.flush();
+        return new ReleaseResult(reassigned, waiting);
     }
 
     @Transactional
@@ -101,7 +122,7 @@ public class TaskAssignmentService {
             village = village != null && village.getCommune().getCode().equals(commune.getCode()) ? village : null;
             remarks += ", commune set to " + commune.getCode();
         }
-        if (commune != null && !officerCommunes.existsByIdOfficerIdAndIdCommuneCode(officer.getId(), commune.getCode())) {
+        if (commune != null && !officerCommunes.covers(officer.getId(), commune.getCode())) {
             throw new ApiException(ErrorCode.OFFICER_NOT_IN_COMMUNE);
         }
         task.relocate(commune, village);

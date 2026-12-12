@@ -90,8 +90,8 @@ public class ReturneeIntakeService {
         Village village = geography.village(address.villageCode(), commune).orElse(null);
         String nationalId = blankToNull(record.nationalId());
         List<Object> hashed = new ArrayList<>(List.<Object>of(record.recordId(), String.valueOf(nationalId), record.fullNameKh(), record.fullNameEn(),
-                record.sex(), String.valueOf(record.dateOfBirth()), String.valueOf(record.phone()), record.returnDate(), record.returnFrom(),
-                record.returnReason(), String.valueOf(record.employmentStatus()), String.valueOf(address.provinceCode()), String.valueOf(address.districtCode()),
+                record.sex(), String.valueOf(record.dateOfBirth()), String.valueOf(record.phone()), record.returnDate(), String.valueOf(record.returnFrom()),
+                String.valueOf(record.returnReason()), String.valueOf(record.employmentStatus()), String.valueOf(address.provinceCode()), String.valueOf(address.districtCode()),
                 String.valueOf(address.communeCode()), String.valueOf(address.villageCode()), String.valueOf(address.line1())));
         images.forEach(image -> hashed.add(image.type() + ":" + image.sha256()));
         return new ReturneeData(record.recordId(), transactionId, nationalId, protector.nationalIdHash(nationalId),

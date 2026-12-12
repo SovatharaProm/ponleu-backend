@@ -79,8 +79,11 @@ public class GenerateMockData {
             + "assessment.status,assessment.lastAssessedOn,address.provinceCode,address.districtCode,address.communeCode,address.villageCode,"
             + "members[].nationalId,members[].fullNameKh,members[].fullNameEn,members[].sex,members[].dateOfBirth,members[].relationshipToHead,"
             + "members[].maritalStatus,members[].disability,members[].vitalStatus,updatedAt";
-    private static final Map<String, String> COMMUNE_NAMES = Map.of("010201", "Banteay Neang", "010202", "Bat Trang", "020101", "Kantueu Muoy",
-            "020102", "Kantueu Pir", "170101", "Char Chhuk", "220101", "Anlung Veaeng", "120101", "Tonle Basak");
+    private static final Map<String, String> COMMUNE_NAMES = Map.ofEntries(Map.entry("120101", "Tonle Basak"), Map.entry("120110", "Tuol Tumpung Ti Muoy"),
+            Map.entry("120208", "Chey Chumneah"), Map.entry("120211", "Voat Phnum"), Map.entry("120306", "Mittapheap"), Map.entry("120307", "Veal Vong"),
+            Map.entry("120404", "Tuek L'ak Ti Muoy"), Map.entry("120407", "Boeng Kak Ti Muoy"), Map.entry("120608", "Stueng Mean Chey Ti Muoy"),
+            Map.entry("120611", "Boeng Tumpun Ti Muoy"), Map.entry("120801", "Phnom Penh Thmei"), Map.entry("120802", "Tuek Thla"),
+            Map.entry("121301", "Boeng Keng Kang Ti Muoy"), Map.entry("121302", "Boeng Keng Kang Ti Pir"));
 
     private final SecretKeySpec encryptionKey;
     private final SecretKeySpec hashKey;
@@ -92,19 +95,15 @@ public class GenerateMockData {
 
     private final List<Account> accounts = List.of(
             new Account("admin.demo", "Demo Admin", "ADMIN", true, false, List.of()),
-            new Account("officer.010201.a", "Demo Officer Banteay Neang A", "OFFICER", true, false, List.of("010201")),
-            new Account("officer.010201.b", "Demo Officer Banteay Neang B", "OFFICER", true, false, List.of("010201")),
-            new Account("officer.010202", "Demo Officer Bat Trang", "OFFICER", true, false, List.of("010202")),
-            new Account("officer.020101", "Demo Officer Kantueu Muoy", "OFFICER", true, false, List.of("020101")),
-            new Account("officer.020102", "Demo Officer Kantueu Pir", "OFFICER", true, false, List.of("020102")),
-            new Account("officer.170101", "Demo Officer Char Chhuk", "OFFICER", true, false, List.of("170101")),
-            new Account("officer.170102", "Demo Officer Doun Paeng", "OFFICER", true, false, List.of("170102")),
-            new Account("officer.220101", "Demo Officer Anlung Veaeng", "OFFICER", true, false, List.of("220101")),
-            new Account("officer.220103", "Demo Officer Trapeang Tav", "OFFICER", true, false, List.of("220103")),
-            new Account("officer.240101", "Demo Officer Pailin", "OFFICER", true, false, List.of("240101")),
-            new Account("officer.240102", "Demo Officer Ou Ta Vau", "OFFICER", true, false, List.of("240102")),
-            new Account("officer.010202.old", "Former Officer Bat Trang", "OFFICER", false, false, List.of("010202")),
-            new Account("officer.020101.new", "New Officer Kantueu Muoy", "OFFICER", true, true, List.of("020101")));
+            new Account("officer.1201", "Officer Chamkar Mon", "OFFICER", true, false, List.of("120101", "120110")),
+            new Account("officer.1202", "Officer Doun Penh", "OFFICER", true, false, List.of("120208", "120211")),
+            new Account("officer.1203", "Officer Prampir Meakkakra", "OFFICER", true, false, List.of("120306", "120307")),
+            new Account("officer.1204", "Officer Tuol Kouk", "OFFICER", true, false, List.of("120404", "120407")),
+            new Account("officer.1206", "Officer Mean Chey", "OFFICER", true, false, List.of("120608", "120609", "120610", "120611", "120612")),
+            new Account("officer.1208", "Officer Saen Sokh", "OFFICER", true, false, List.of("120801", "120802")),
+            new Account("officer.1213", "Officer Boeng Keng Kang", "OFFICER", true, false, List.of("121301", "121302")),
+            new Account("officer.1208.old", "Former Officer Saen Sokh", "OFFICER", false, false, List.of("120801")),
+            new Account("officer.1206.new", "New Officer Mean Chey", "OFFICER", true, true, List.of("120608")));
 
     private final List<Household> households;
     private final List<Returnee> returnees;
@@ -141,35 +140,35 @@ public class GenerateMockData {
         Files.writeString(output, generator.sql());
         System.out.println("1. Wrote " + generator.images.size() + " encrypted mock images to " + imageDirectory);
         System.out.println("2. Wrote " + output + ". Run it on a database without case data (reset it, start the backend once, then run the file).");
-        System.out.println("   Every mock account logs in with DEMO_OFFICER_PASSWORD; officer.020101.new must change it at the first login.");
+        System.out.println("   Every mock account logs in with DEMO_OFFICER_PASSWORD; officer.1206.new must change it at the first login.");
     }
 
     private List<Household> households() {
         return List.of(
-                new Household("HH-010201-0001", "010201", "REGISTERED", "HOUSEHOLD", "ACTIVE", "POOR_1", today.plusDays(300), "COMPLETED",
+                new Household("HH-120802-0001", "120802", "REGISTERED", "HOUSEHOLD", "ACTIVE", "POOR_1", today.plusDays(300), "COMPLETED",
                         today.minusDays(420), List.of(
                         new Member("110000000101", "សុខ តារា", "Sok Dara", "M", LocalDate.of(1990, 4, 12), "HEAD", "MARRIED", "NONE"),
                         new Member("110000000102", "ម៉ៅ សុភា", "Mao Sophea", "F", LocalDate.of(1992, 8, 3), "SPOUSE", "MARRIED", "NONE"),
                         new Member(null, "សុខ ពិសិដ្ឋ", "Sok Piseth", "M", LocalDate.of(2015, 1, 20), "CHILD", "SINGLE", "NONE"),
                         new Member(null, "សុខ ស្រីលក្ខ", "Sok Sreyleak", "F", LocalDate.of(2018, 6, 9), "CHILD", "SINGLE", "NONE"))),
-                new Household("HH-010201-0002", "010201", "NOT_REGISTERED", "HOUSEHOLD", null, null, null, "NOT_ASSESSED", null, List.of(
+                new Household("HH-120802-0002", "120802", "NOT_REGISTERED", "HOUSEHOLD", null, null, null, "NOT_ASSESSED", null, List.of(
                         new Member("110000000201", "ចាន់ ធីតា", "Chan Thida", "F", LocalDate.of(1968, 2, 14), "HEAD", "WIDOWED", "NONE"),
                         new Member("110000000202", "ចាន់ ស្រីនាង", "Chan Sreyneang", "F", LocalDate.of(1996, 11, 30), "CHILD", "SINGLE", "NONE"),
                         new Member(null, "ចាន់ វណ្ណា", "Chan Vanna", "M", LocalDate.of(2001, 5, 5), "CHILD", "SINGLE", "SEVERE"))),
-                new Household("HH-020101-0001", "020101", "REGISTERED", "HOUSEHOLD", "EXPIRED", "POOR_2", today.minusDays(60), "COMPLETED",
+                new Household("HH-120608-0001", "120608", "REGISTERED", "HOUSEHOLD", "EXPIRED", "POOR_2", today.minusDays(60), "COMPLETED",
                         today.minusDays(800), List.of(
                         new Member("110000000301", "មាស ឫទ្ធិ", "Meas Rith", "M", LocalDate.of(1985, 9, 1), "HEAD", "MARRIED", "NONE"),
                         new Member(null, "សេង សុខា", "Seng Sokha", "F", LocalDate.of(1987, 3, 22), "SPOUSE", "MARRIED", "MODERATE"))),
-                new Household("HH-170101-0001", "170101", "REGISTERED", "HOUSEHOLD", "ACTIVE", "AT_RISK", today.plusDays(500), "IN_PROGRESS",
+                new Household("HH-121302-0001", "121302", "REGISTERED", "HOUSEHOLD", "ACTIVE", "AT_RISK", today.plusDays(500), "IN_PROGRESS",
                         today.minusDays(30), List.of(
                         new Member("110000001001", "អ៊ុក ប៊ុនធឿន", "Ouk Bunthoeun", "M", LocalDate.of(1983, 12, 2), "HEAD", "MARRIED", "NONE"),
                         new Member(null, "ហ៊ុល ស្រីមុំ", "Hul Sreymom", "F", LocalDate.of(1986, 7, 17), "SPOUSE", "MARRIED", "NONE"))),
-                new Household("HH-010202-0001", "010202", "REGISTERED", "HOUSEHOLD", "ACTIVE", "POOR_2", today.plusDays(120), "COMPLETED",
+                new Household("HH-120801-0001", "120801", "REGISTERED", "HOUSEHOLD", "ACTIVE", "POOR_2", today.plusDays(120), "COMPLETED",
                         today.minusDays(700), List.of(
                         new Member("110000000601", "ញឹម សុខា", "Nhem Sokha", "F", LocalDate.of(1979, 10, 10), "HEAD", "DIVORCED", "NONE"),
                         new Member(null, "ញឹម រតនា", "Nhem Rathana", "F", LocalDate.of(2004, 4, 4), "CHILD", "SINGLE", "NONE"),
                         new Member(null, "ញឹម សំណាង", "Nhem Samnang", "M", LocalDate.of(2009, 9, 19), "CHILD", "SINGLE", "NONE"))),
-                new Household("HH-220101-0001", "220101", "NOT_REGISTERED", "HOUSEHOLD", null, null, null, "NOT_ASSESSED", null, List.of(
+                new Household("HH-120307-0001", "120307", "NOT_REGISTERED", "HOUSEHOLD", null, null, null, "NOT_ASSESSED", null, List.of(
                         new Member("110000000801", "សំ វុទ្ធី", "Sam Vuthy", "M", LocalDate.of(1994, 1, 8), "HEAD", "MARRIED", "NONE"),
                         new Member(null, "លី ចន្ធូ", "Ly Chanthou", "F", LocalDate.of(1995, 2, 25), "SPOUSE", "MARRIED", "NONE"))));
     }
@@ -179,67 +178,67 @@ public class GenerateMockData {
         String second = "MOCK-MLVT-0002";
         return List.of(
                 new Returnee("MOCK-RET-001", first, "110000000101", "សុខ តារា", "Sok Dara", "M", LocalDate.of(1990, 4, 12), "012100101",
-                        today.minusDays(9), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "010201", "Near Wat Banteay Neang", 200),
+                        today.minusDays(9), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "120802", "Near Wat Banteay Neang", 200),
                 new Returnee("MOCK-RET-002", first, "110000000202", "ចាន់ ស្រីនាង", "Chan Sreyneang", "F", LocalDate.of(1996, 11, 30), "012100102",
-                        today.minusDays(9), "TH", "JOB_LOSS", "UNEMPLOYED", "010201", "Beside the market", 200),
+                        today.minusDays(9), "TH", "JOB_LOSS", "UNEMPLOYED", "120802", "Beside the market", 200),
                 new Returnee("MOCK-RET-003", first, "110000000303", "កែវ ពិសី", "Keo Pisey", "F", LocalDate.of(1993, 7, 7), "012100103",
-                        today.minusDays(10), "MY", "CONTRACT_ENDED", "UNEMPLOYED", "010201", "Behind the primary school", 200),
+                        today.minusDays(10), "MY", "CONTRACT_ENDED", "UNEMPLOYED", "120802", "Behind the primary school", 200),
                 new Returnee("MOCK-RET-004", first, "110000000301", "មាស ឫទ្ធី", "Meas Rithy", "M", LocalDate.of(1985, 9, 1), "012100104",
-                        today.minusDays(11), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "020101", "Village road 3", 200),
+                        today.minusDays(11), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "120608", "Village road 3", 200),
                 new Returnee("MOCK-RET-005", first, "110000000505", "ហេង សុផល", "Heng Sophal", "M", LocalDate.of(1988, 3, 15), "012100105",
-                        today.minusDays(40), "KR", "DEPORTED", "UNEMPLOYED", "020102", "Near the health centre", 900),
+                        today.minusDays(40), "KR", "DEPORTED", "UNEMPLOYED", "120611", "Near the health centre", 900),
                 new Returnee("MOCK-RET-006", first, "110000000601", "ញឹម សុខា", "Nhem Sokha", "F", LocalDate.of(1979, 10, 10), "012100106",
-                        today.minusDays(12), "TH", "FAMILY_REASONS", "UNEMPLOYED", "010202", "East of the bridge", 200),
+                        today.minusDays(12), "TH", "FAMILY_REASONS", "UNEMPLOYED", "120801", "East of the bridge", 200),
                 new Returnee("MOCK-RET-007", first, null, "ពៅ ចិន្តា", "Pov Chenda", "F", LocalDate.of(1999, 12, 24), "012100107",
-                        today.minusDays(8), "MY", "JOB_LOSS", null, "010202", "Next to the rice mill", 200),
+                        today.minusDays(8), "MY", "JOB_LOSS", null, "120801", "Next to the rice mill", 200),
                 new Returnee("MOCK-RET-008", first, "110000000801", "សំ វុទ្ធី", "Sam Vuthy", "M", LocalDate.of(1994, 1, 8), "012100108",
-                        today.minusDays(13), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "220101", "Opposite the pagoda", 200),
+                        today.minusDays(13), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "120307", "Opposite the pagoda", 200),
                 new Returnee("MOCK-RET-009", first, "110000000909", "គឹម ស្រីពៅ", "Kim Sreypov", "F", LocalDate.of(1997, 5, 18), "012100109",
                         today.minusDays(7), "TH", "JOB_LOSS", "UNEMPLOYED", "120101", "Riverside house 12", 200),
                 new Returnee("MOCK-RET-010", first, "110000001001", "អ៊ុក ប៊ុនធឿន", "Ouk Bunthoeun", "M", LocalDate.of(1983, 12, 2), "012100110",
-                        today.minusDays(14), "TH", "CONTRACT_ENDED", "UNEMPLOYED", "170101", "Near the commune office", 200),
+                        today.minusDays(14), "TH", "CONTRACT_ENDED", "UNEMPLOYED", "121302", "Near the commune office", 200),
                 new Returnee("MOCK-RET-011", first, "110000001111", "លឹម ចន្ថា", "Lim Chantha", "M", LocalDate.of(1991, 6, 6), "012100111",
-                        today.minusDays(14), "TH", "OTHER", "EMPLOYED", "170101", "Main road", 200),
+                        today.minusDays(14), "TH", "OTHER", "EMPLOYED", "121302", "Main road", 200),
                 new Returnee("MOCK-RET-012", first, "110000001212", "ផាន់ សុភា", "Phan Sophea", "F", LocalDate.of(1995, 3, 3), "012100112",
                         today.minusDays(6), "MY", "JOB_LOSS", "UNEMPLOYED", null, null, 200),
                 new Returnee("MOCK-RET-013", second, "110000000505", "ហេង សុផល", "Heng Sophal", "M", LocalDate.of(1988, 3, 15), "097100113",
-                        today.minusDays(3), "TH", "JOB_LOSS", "UNEMPLOYED", "020102", "Near the health centre", 60),
+                        today.minusDays(3), "TH", "JOB_LOSS", "UNEMPLOYED", "120611", "Near the health centre", 60),
                 new Returnee("MOCK-RET-014", second, "110000000101", "សុខ តារា", "Sok Dara", "M", LocalDate.of(1990, 4, 12), "097100114",
-                        today.minusDays(9), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "010201", "Near Wat Banteay Neang", 60),
+                        today.minusDays(9), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "120802", "Near Wat Banteay Neang", 60),
                 new Returnee("MOCK-RET-015", second, "110000001515", "ម៉ៅ រចនា", "Mao Rachana", "F", LocalDate.of(1998, 8, 8), "097100115",
-                        today.minusDays(20), "TH", "JOB_LOSS", "UNEMPLOYED", "010202", "Near the bus stop", 400),
+                        today.minusDays(20), "TH", "JOB_LOSS", "UNEMPLOYED", "120801", "Near the bus stop", 400),
                 new Returnee("MOCK-RET-016", second, "110000001616", "ទេព សុវណ្ណ", "Tep Sovann", "M", LocalDate.of(1992, 2, 2), "097100116",
-                        today.minusDays(2), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "020101", "House 4, village 1", 60));
+                        today.minusDays(2), "TH", "BORDER_CONFLICT", "UNEMPLOYED", "120608", "House 4, village 1", 60));
     }
 
     private List<TaskSeed> tasks() {
         return List.of(
-                new TaskSeed("TSK-00000001", "MOCK-RET-001", "HH-010201-0001", "REASSESSMENT", "MEDIUM", "PENDING", null, null, "INCOME_LOST", "MATCHED",
-                        null, returned("MOCK-RET-001") + " Household HH-010201-0001 holds an active POOR_1 equity card, but its income has changed.",
-                        "Visit the household and update its details for IDPoor.", "officer.010201.b", null, null, null, 199, null),
-                new TaskSeed("TSK-00000002", "MOCK-RET-002", "HH-010201-0002", "REASSESSMENT", "URGENT", "PENDING", null, null, "INCOME_LOST", "MATCHED",
-                        null, returned("MOCK-RET-002") + " Household HH-010201-0002 is in IDPoor's data but not registered. Priority raised: "
+                new TaskSeed("TSK-00000001", "MOCK-RET-001", "HH-120802-0001", "REASSESSMENT", "MEDIUM", "PENDING", null, null, "INCOME_LOST", "MATCHED",
+                        null, returned("MOCK-RET-001") + " Household HH-120802-0001 holds an active POOR_1 equity card, but its income has changed.",
+                        "Visit the household and update its details for IDPoor.", "officer.1208", null, null, null, 199, null),
+                new TaskSeed("TSK-00000002", "MOCK-RET-002", "HH-120802-0002", "REASSESSMENT", "URGENT", "PENDING", null, null, "INCOME_LOST", "MATCHED",
+                        null, returned("MOCK-RET-002") + " Household HH-120802-0002 is in IDPoor's data but not registered. Priority raised: "
                         + "female-headed household, member with a disability.", "Visit the household and update its details for IDPoor.",
-                        "officer.010201.b", null, null, null, 199, null),
+                        "officer.1208", null, null, null, 199, null),
                 new TaskSeed("TSK-00000003", "MOCK-RET-003", null, "INITIAL_ASSESSMENT", "HIGH", "IN_PROGRESS", null, null, "INCOME_LOST", "NO_IDPOOR_DATA",
                         null, returned("MOCK-RET-003") + " No IDPoor data received for this person.", "Visit the household and fill in its details for IDPoor.",
-                        "officer.010201.b", null, null, null, 199, null),
-                new TaskSeed("TSK-00000004", "MOCK-RET-004", "HH-020101-0001", "REASSESSMENT", "HIGH", "ON_HOLD", "CANNOT_CONTACT", null, "INCOME_LOST",
-                        "DETAILS_DIFFER", "fullNameEn", returned("MOCK-RET-004") + " Household HH-020101-0001's equity card expired on "
+                        "officer.1208", null, null, null, 199, null),
+                new TaskSeed("TSK-00000004", "MOCK-RET-004", "HH-120608-0001", "REASSESSMENT", "HIGH", "ON_HOLD", "CANNOT_CONTACT", null, "INCOME_LOST",
+                        "DETAILS_DIFFER", "fullNameEn", returned("MOCK-RET-004") + " Household HH-120608-0001's equity card expired on "
                         + LONG_DATE.format(today.minusDays(60)) + ". Details differ from IDPoor: fullNameEn.",
-                        "Visit the household and update its details for IDPoor.", "officer.020101", null, null, null, 199, null),
+                        "Visit the household and update its details for IDPoor.", "officer.1206", null, null, null, 199, null),
                 new TaskSeed("TSK-00000005", "MOCK-RET-005", null, "INITIAL_ASSESSMENT", "HIGH", "COMPLETED", null, "NOT_FOUND", "INCOME_LOST", "NO_IDPOOR_DATA",
                         null, returned("MOCK-RET-005") + " No IDPoor data received for this person.", "Visit the household and fill in its details for IDPoor.",
-                        "officer.020102", null, null, null, 899, 700),
-                new TaskSeed("TSK-00000006", "MOCK-RET-006", "HH-010202-0001", "REASSESSMENT", "HIGH", "COMPLETED", null, "VISITED", "INCOME_LOST", "MATCHED",
-                        null, returned("MOCK-RET-006") + " Household HH-010202-0001 holds an active POOR_2 equity card, but its income has changed.",
-                        "Visit the household and update its details for IDPoor.", "officer.010202", null, null, null, 199, 30),
+                        "officer.1206", null, null, null, 899, 700),
+                new TaskSeed("TSK-00000006", "MOCK-RET-006", "HH-120801-0001", "REASSESSMENT", "HIGH", "COMPLETED", null, "VISITED", "INCOME_LOST", "MATCHED",
+                        null, returned("MOCK-RET-006") + " Household HH-120801-0001 holds an active POOR_2 equity card, but its income has changed.",
+                        "Visit the household and update its details for IDPoor.", "officer.1208", null, null, null, 199, 30),
                 new TaskSeed("TSK-00000007", "MOCK-RET-007", null, "DATA_VERIFICATION", "MEDIUM", "PENDING", null, null, "IDENTITY_UNKNOWN", "NOT_CHECKED",
                         null, returned("MOCK-RET-007") + " MLVT sent no national ID, so the household could not be checked in IDPoor.",
                         "Check the person's national ID card during the visit and record the number.", null, "MISSING_NATIONAL_ID", null, null, 199, null),
-                new TaskSeed("TSK-00000008", "MOCK-RET-008", "HH-220101-0001", "REASSESSMENT", "HIGH", "COMPLETED", null, "VISITED", "INCOME_LOST", "MATCHED",
-                        null, returned("MOCK-RET-008") + " Household HH-220101-0001 is in IDPoor's data but not registered.",
-                        "Visit the household and update its details for IDPoor.", "officer.220101", null, null, null, 199, 20),
+                new TaskSeed("TSK-00000008", "MOCK-RET-008", "HH-120307-0001", "REASSESSMENT", "HIGH", "COMPLETED", null, "VISITED", "INCOME_LOST", "MATCHED",
+                        null, returned("MOCK-RET-008") + " Household HH-120307-0001 is in IDPoor's data but not registered.",
+                        "Visit the household and update its details for IDPoor.", "officer.1203", null, null, null, 199, 20),
                 new TaskSeed("TSK-00000009", "MOCK-RET-009", null, "INITIAL_ASSESSMENT", "HIGH", "PENDING", null, null, "INCOME_LOST", "NO_IDPOOR_DATA",
                         null, returned("MOCK-RET-009") + " No IDPoor data received for this person.", "Visit the household and fill in its details for IDPoor.",
                         null, "NO_OFFICER_FOR_COMMUNE", null, null, 199, null),
@@ -248,10 +247,10 @@ public class GenerateMockData {
                         null, "MISSING_LOCATION", null, null, 199, null),
                 new TaskSeed("TSK-00000011", "MOCK-RET-015", null, "INITIAL_ASSESSMENT", "HIGH", "COMPLETED", null, "DUPLICATE", "INCOME_LOST", "NO_IDPOOR_DATA",
                         null, returned("MOCK-RET-015") + " No IDPoor data received for this person.", "Visit the household and fill in its details for IDPoor.",
-                        "officer.010202.old", null, null, "TSK-00000006", 399, 300),
+                        "officer.1208.old", null, null, "TSK-00000006", 399, 300),
                 new TaskSeed("TSK-00000012", "MOCK-RET-013", null, "INITIAL_ASSESSMENT", "HIGH", "PENDING", null, null, "INCOME_LOST", "NO_IDPOOR_DATA",
                         null, returned("MOCK-RET-013") + " No IDPoor data received for this person.", "Visit the household and fill in its details for IDPoor.",
-                        "officer.020102", null, "TSK-00000005", null, 59, null));
+                        "officer.1206", null, "TSK-00000005", null, 59, null));
     }
 
     private String returned(String recordId) {
@@ -286,8 +285,8 @@ public class GenerateMockData {
                 store(recordId + ":NATIONAL_ID_BACK", idBack(returnee));
             }
         }
-        store("TSK-00000006:VISIT", visitPhoto("TSK-00000006", "010202"));
-        store("TSK-00000008:VISIT", visitPhoto("TSK-00000008", "220101"));
+        store("TSK-00000006:VISIT", visitPhoto("TSK-00000006", "120801"));
+        store("TSK-00000008:VISIT", visitPhoto("TSK-00000008", "120307"));
     }
 
     private void store(String key, byte[] png) throws Exception {
@@ -429,19 +428,25 @@ public class GenerateMockData {
     private void users(StringBuilder out) {
         List<String> rows = accounts.stream().map(account -> row(literal(account.username()), literal(account.fullName()),
                 literal(account.username() + "@example.com"), literal(account.role()), String.valueOf(account.active()),
-                String.valueOf(account.temporaryPassword()), timestamp(now.minusDays(20)))).toList();
-        out.append("INSERT INTO users (username, password_hash, has_temporary_password, full_name, email, role, is_active, created_by_id, created_at)\n")
+                String.valueOf(account.temporaryPassword()), timestamp(now.minusDays(20)),
+                account.active() ? "NULL::timestamptz" : timestamp(now.minusDays(3)),
+                literal(account.active() ? null : "Handed over to Officer Saen Sokh"))).toList();
+        out.append("INSERT INTO users (username, password_hash, has_temporary_password, full_name, email, role, is_active, created_by_id, created_at, ")
+                .append("suspended_at, suspended_by_id, suspension_reason)\n")
                 .append("SELECT v.username, ").append(literal(passwordHash)).append(", v.temporary_password, v.full_name, v.email, v.role, v.active, ")
-                .append("mock_admin.id, v.created_at\nFROM (VALUES\n").append(rows(rows))
-                .append(") AS v (username, full_name, email, role, active, temporary_password, created_at)\nCROSS JOIN mock_admin\n")
-                .append("ON CONFLICT (username) DO NOTHING;\n\n");
+                .append("mock_admin.id, v.created_at, v.suspended_at, CASE WHEN v.suspended_at IS NULL THEN NULL ELSE mock_admin.id END, v.suspension_reason")
+                .append("\nFROM (VALUES\n").append(rows(rows))
+                .append(") AS v (username, full_name, email, role, active, temporary_password, created_at, suspended_at, suspension_reason)\n")
+                .append("CROSS JOIN mock_admin\nON CONFLICT (username) DO NOTHING;\n\n");
         List<String> communes = new ArrayList<>();
         for (Account account : accounts) {
-            account.communes().forEach(commune -> communes.add(row(literal(account.username()), literal(commune), timestamp(now.minusDays(20)))));
+            account.communes().forEach(commune -> communes.add(row(literal(account.username()), literal(commune), timestamp(now.minusDays(20)),
+                    account.active() ? "NULL::timestamptz" : timestamp(now.minusDays(3)))));
         }
-        out.append("INSERT INTO officer_communes (officer_id, commune_code, assigned_by_id, assigned_at)\n")
-                .append("SELECT u.id, v.commune_code, mock_admin.id, v.assigned_at\nFROM (VALUES\n").append(rows(communes))
-                .append(") AS v (username, commune_code, assigned_at)\nJOIN users u ON u.username = v.username\nCROSS JOIN mock_admin\n")
+        out.append("INSERT INTO officer_communes (officer_id, commune_code, assigned_by_id, assigned_at, revoked_at, revoked_by_id)\n")
+                .append("SELECT u.id, v.commune_code, mock_admin.id, v.assigned_at, v.revoked_at, CASE WHEN v.revoked_at IS NULL THEN NULL ELSE mock_admin.id END")
+                .append("\nFROM (VALUES\n").append(rows(communes))
+                .append(") AS v (username, commune_code, assigned_at, revoked_at)\nJOIN users u ON u.username = v.username\nCROSS JOIN mock_admin\n")
                 .append("ON CONFLICT (officer_id, commune_code) DO NOTHING;\n\n");
     }
 
@@ -616,7 +621,7 @@ public class GenerateMockData {
                     activities.add(new Activity(task.number(), "STATUS_CHANGED", "IN_PROGRESS", "COMPLETED", null, officer, finished));
                     activities.add(new Activity(task.number(), "RESULTS_SENT", null, null, "Sent to MLVT: UPDATED", null, finished - 1));
                     if (task.number().equals("TSK-00000006")) {
-                        activities.add(new Activity(task.number(), "RESULTS_SENT", null, null, "Sent to IDPOOR: UPDATED HH-010202-0001", null, finished - 1));
+                        activities.add(new Activity(task.number(), "RESULTS_SENT", null, null, "Sent to IDPOOR: UPDATED HH-120801-0001", null, finished - 1));
                     } else {
                         activities.add(new Activity(task.number(), "RESULTS_FAILED", null, null, "Could not send to IDPOOR after every retry", null, finished - 2));
                     }
@@ -631,15 +636,15 @@ public class GenerateMockData {
             }
         }
         activities.add(new Activity("TSK-00000001", "RECORD_LINKED", null, null, "MLVT record MOCK-RET-014 received again for the same return", null, 59));
-        activities.add(new Activity("TSK-00000002", "COMMENTED", null, null, "Brother uses a wheelchair; plan a longer visit", "officer.010201.b", 100));
+        activities.add(new Activity("TSK-00000002", "COMMENTED", null, null, "Brother uses a wheelchair; plan a longer visit", "officer.1208", 100));
         return activities;
     }
 
     private void visits(StringBuilder out) throws Exception {
         List<String> rows = new ArrayList<>();
-        rows.add(visitRow("TSK-00000003", "officer.010201.b", 24, null, null));
-        rows.add(visitRow("TSK-00000006", "officer.010202", 32, 30, "TSK-00000006:VISIT"));
-        rows.add(visitRow("TSK-00000008", "officer.220101", 22, 20, "TSK-00000008:VISIT"));
+        rows.add(visitRow("TSK-00000003", "officer.1208", 24, null, null));
+        rows.add(visitRow("TSK-00000006", "officer.1208", 32, 30, "TSK-00000006:VISIT"));
+        rows.add(visitRow("TSK-00000008", "officer.1203", 22, 20, "TSK-00000008:VISIT"));
         out.append("INSERT INTO task_visits (task_id, form_encrypted, saved_by_id, saved_at, submitted_at, photo_image_id, created_at, updated_at)\n")
                 .append("SELECT t.id, v.form_encrypted, u.id, v.saved_at, v.submitted_at, i.id, v.saved_at, coalesce(v.submitted_at, v.saved_at)\n")
                 .append("FROM (VALUES\n").append(rows(rows))
@@ -696,7 +701,7 @@ public class GenerateMockData {
     private void submissions(StringBuilder out) throws Exception {
         List<String> rows = new ArrayList<>();
         rows.add(submissionRow("TSK-00000006", "MLVT", "SENT", null, "UPDATED", 29));
-        rows.add(submissionRow("TSK-00000006", "IDPOOR", "SENT", null, "UPDATED HH-010202-0001", 29));
+        rows.add(submissionRow("TSK-00000006", "IDPOOR", "SENT", null, "UPDATED HH-120801-0001", 29));
         rows.add(submissionRow("TSK-00000008", "MLVT", "SENT", null, "UPDATED", 19));
         rows.add(submissionRow("TSK-00000008", "IDPOOR", "FAILED", "ServiceUnavailable: 503 Service Unavailable: \"{\"result\":\"UNAVAILABLE\"}\"", null, 18));
         out.append("INSERT INTO submissions (task_id, target, transaction_id, payload_encrypted, status, last_error, response_summary, sent_at, ")
@@ -766,11 +771,11 @@ public class GenerateMockData {
                 timestamp(now.minusHours(60))));
         rows.add(row(literal("OUTBOUND"), literal("MLVT"), literal(transactionId("MLVT", "TSK-00000006")), literal("MOCK-RET-006"),
                 literal(fieldNames(envelope(task("TSK-00000006"), "MLVT", now))), literal("SENT"), timestamp(now.minusHours(29))));
-        rows.add(row(literal("OUTBOUND"), literal("IDPOOR"), literal(transactionId("IDPOOR", "TSK-00000006")), literal("HH-010202-0001"),
+        rows.add(row(literal("OUTBOUND"), literal("IDPOOR"), literal(transactionId("IDPOOR", "TSK-00000006")), literal("HH-120801-0001"),
                 literal(fieldNames(envelope(task("TSK-00000006"), "IDPOOR", now))), literal("SENT"), timestamp(now.minusHours(29))));
         rows.add(row(literal("OUTBOUND"), literal("MLVT"), literal(transactionId("MLVT", "TSK-00000008")), literal("MOCK-RET-008"),
                 literal(fieldNames(envelope(task("TSK-00000008"), "MLVT", now))), literal("SENT"), timestamp(now.minusHours(19))));
-        rows.add(row(literal("OUTBOUND"), literal("IDPOOR"), literal(transactionId("IDPOOR", "TSK-00000008")), literal("HH-220101-0001"),
+        rows.add(row(literal("OUTBOUND"), literal("IDPOOR"), literal(transactionId("IDPOOR", "TSK-00000008")), literal("HH-120307-0001"),
                 literal(fieldNames(envelope(task("TSK-00000008"), "IDPOOR", now))), literal("FAILED"), timestamp(now.minusHours(18))));
         out.append("INSERT INTO exchange_logs (direction, data_source_id, transaction_id, record_reference, field_names, outcome, created_at)\n")
                 .append("SELECT v.direction, ds.id, v.transaction_id, v.record_reference, v.field_names, v.outcome, v.created_at\nFROM (VALUES\n")

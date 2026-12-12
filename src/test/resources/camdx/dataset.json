@@ -1,0 +1,735 @@
+{
+ "geoAreas": [
+  {
+   "id": "GEO-AREA-0003",
+   "code": "AREA-0003",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ទន្លេបាសាក់",
+   "name_en": "Tonle Basak",
+   "parent_code": "AREA-0002",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0005",
+   "code": "AREA-0005",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ទួលទំពូងទី១",
+   "name_en": "Tuol Tumpung Ti Muoy",
+   "parent_code": "AREA-0002",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0008",
+   "code": "AREA-0008",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់វត្តភ្នំ",
+   "name_en": "Wat Phnom",
+   "parent_code": "AREA-0007",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0010",
+   "code": "AREA-0010",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ជ័យជំនះ",
+   "name_en": "Chey Chumneah",
+   "parent_code": "AREA-0007",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0012",
+   "code": "AREA-0012",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់វាលវង់",
+   "name_en": "Veal Vong",
+   "parent_code": "AREA-0011",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0014",
+   "code": "AREA-0014",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់មិត្តភាព",
+   "name_en": "Mittapheap",
+   "parent_code": "AREA-0011",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0016",
+   "code": "AREA-0016",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់បឹងកក់ទី១",
+   "name_en": "Boeng Kak I",
+   "parent_code": "AREA-0015",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0018",
+   "code": "AREA-0018",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ទឹកល្អក់ទី១",
+   "name_en": "Tuk Laak I",
+   "parent_code": "AREA-0015",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0020",
+   "code": "AREA-0020",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់បឹងកេងកងទី១",
+   "name_en": "Boeng Keng Kang I",
+   "parent_code": "AREA-0019",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0022",
+   "code": "AREA-0022",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់បឹងកេងកងទី២",
+   "name_en": "Boeng Keng Kang II",
+   "parent_code": "AREA-0019",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0024",
+   "code": "AREA-0024",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ស្ទឹងមានជ័យ",
+   "name_en": "Stueng Mean Chey",
+   "parent_code": "AREA-0023",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0026",
+   "code": "AREA-0026",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់បឹងទំពុន",
+   "name_en": "Boeng Tumpun",
+   "parent_code": "AREA-0023",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0028",
+   "code": "AREA-0028",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ទឹកថ្លា",
+   "name_en": "Tuk Thla",
+   "parent_code": "AREA-0027",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0030",
+   "code": "AREA-0030",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ភ្នំពេញថ្មី",
+   "name_en": "Phnom Penh Thmei",
+   "parent_code": "AREA-0027",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  }
+ ],
+ "shockEvents": [
+  {
+   "id": "SHOCK-EVENT-0004",
+   "person_id": "PERSON-0107",
+   "household_id": "HOUSEHOLD-0045",
+   "area_id": "GEO-AREA-0024",
+   "event_type": "RETURNEE",
+   "occurred_on": "2026-09-25",
+   "source_ref": "SHOCK-0004",
+   "source_owner_id": "ORGANIZATION-0008"
+  },
+  {
+   "id": "SHOCK-EVENT-0005",
+   "person_id": "PERSON-0083",
+   "household_id": "HOUSEHOLD-0033",
+   "area_id": "GEO-AREA-0024",
+   "event_type": "JOB_LOSS",
+   "occurred_on": "2026-11-18",
+   "source_ref": "SHOCK-0005",
+   "source_owner_id": "ORGANIZATION-0008"
+  },
+  {
+   "id": "SHOCK-EVENT-0010",
+   "person_id": "PERSON-0137",
+   "household_id": "HOUSEHOLD-0071",
+   "area_id": "GEO-AREA-0028",
+   "event_type": "JOB_LOSS",
+   "occurred_on": "2026-10-13",
+   "source_ref": "SHOCK-0010",
+   "source_owner_id": "ORGANIZATION-0008"
+  },
+  {
+   "id": "SHOCK-EVENT-0014",
+   "person_id": "PERSON-0135",
+   "household_id": "HOUSEHOLD-0069",
+   "area_id": "GEO-AREA-0024",
+   "event_type": "FLOOD",
+   "occurred_on": "2026-09-27",
+   "source_ref": "SHOCK-0014",
+   "source_owner_id": "ORGANIZATION-0008"
+  },
+  {
+   "id": "SHOCK-EVENT-0018",
+   "person_id": "PERSON-0117",
+   "household_id": "HOUSEHOLD-0051",
+   "area_id": "GEO-AREA-0012",
+   "event_type": "JOB_LOSS",
+   "occurred_on": "2026-10-11",
+   "source_ref": "SHOCK-0018",
+   "source_owner_id": "ORGANIZATION-0008"
+  },
+  {
+   "id": "SHOCK-EVENT-0021",
+   "person_id": "PERSON-0138",
+   "household_id": "HOUSEHOLD-0072",
+   "area_id": "GEO-AREA-0030",
+   "event_type": "RETURNEE",
+   "occurred_on": "2026-11-10",
+   "source_ref": "SHOCK-0021",
+   "source_owner_id": "ORGANIZATION-0008"
+  },
+  {
+   "id": "SHOCK-EVENT-0022",
+   "person_id": "PERSON-0111",
+   "household_id": "HOUSEHOLD-0047",
+   "area_id": "GEO-AREA-0028",
+   "event_type": "FLOOD",
+   "occurred_on": "2026-09-22",
+   "source_ref": "SHOCK-0022",
+   "source_owner_id": "ORGANIZATION-0008"
+  },
+  {
+   "id": "SHOCK-EVENT-0024",
+   "person_id": "PERSON-0125",
+   "household_id": "HOUSEHOLD-0059",
+   "area_id": "GEO-AREA-0028",
+   "event_type": "FLOOD",
+   "occurred_on": "2026-09-26",
+   "source_ref": "SHOCK-0024",
+   "source_owner_id": "ORGANIZATION-0008"
+  },
+  {
+   "id": "SHOCK-EVENT-0025",
+   "person_id": "PERSON-0095",
+   "household_id": "HOUSEHOLD-0039",
+   "area_id": "GEO-AREA-0012",
+   "event_type": "RETURNEE",
+   "occurred_on": "2026-09-11",
+   "source_ref": "SHOCK-0025",
+   "source_owner_id": "ORGANIZATION-0008"
+  }
+ ],
+ "people": [
+  {
+   "id": "PERSON-0083",
+   "full_name": "PHAN Sophea",
+   "dob": "1980-03-24",
+   "gender": "F",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0050",
+   "last_name_kh": "ផាន់",
+   "first_name_kh": "សុភា",
+   "last_name_en": "PHAN",
+   "first_name_en": "Sophea",
+   "full_name_kh": "ផាន់ សុភា"
+  },
+  {
+   "id": "PERSON-0084",
+   "full_name": "PHAN Sreymom",
+   "dob": "2009-04-29",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "ផាន់",
+   "first_name_kh": "ស្រីមុំ",
+   "last_name_en": "PHAN",
+   "first_name_en": "Sreymom",
+   "full_name_kh": "ផាន់ ស្រីមុំ"
+  },
+  {
+   "id": "PERSON-0095",
+   "full_name": "PICH Narith",
+   "dob": "1986-02-27",
+   "gender": "M",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0054",
+   "last_name_kh": "ពេជ្រ",
+   "first_name_kh": "ណារិទ្ធ",
+   "last_name_en": "PICH",
+   "first_name_en": "Narith",
+   "full_name_kh": "ពេជ្រ ណារិទ្ធ"
+  },
+  {
+   "id": "PERSON-0096",
+   "full_name": "PICH Ratanak",
+   "dob": "2007-11-20",
+   "gender": "M",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "ពេជ្រ",
+   "first_name_kh": "រតនៈ",
+   "last_name_en": "PICH",
+   "first_name_en": "Ratanak",
+   "full_name_kh": "ពេជ្រ រតនៈ"
+  },
+  {
+   "id": "PERSON-0107",
+   "full_name": "LY Piseth",
+   "dob": "1995-10-09",
+   "gender": "M",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0059",
+   "last_name_kh": "លី",
+   "first_name_kh": "ពិសិដ្ឋ",
+   "last_name_en": "LY",
+   "first_name_en": "Piseth",
+   "full_name_kh": "លី ពិសិដ្ឋ"
+  },
+  {
+   "id": "PERSON-0108",
+   "full_name": "LY Makara",
+   "dob": "2017-09-23",
+   "gender": "M",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "លី",
+   "first_name_kh": "មករា",
+   "last_name_en": "LY",
+   "first_name_en": "Makara",
+   "full_name_kh": "លី មករា"
+  },
+  {
+   "id": "PERSON-0111",
+   "full_name": "LY Narith",
+   "dob": "1991-04-11",
+   "gender": "M",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "លី",
+   "first_name_kh": "ណារិទ្ធ",
+   "last_name_en": "LY",
+   "first_name_en": "Narith",
+   "full_name_kh": "លី ណារិទ្ធ"
+  },
+  {
+   "id": "PERSON-0112",
+   "full_name": "LY Pisey",
+   "dob": "2017-01-10",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "លី",
+   "first_name_kh": "ពិសី",
+   "last_name_en": "LY",
+   "first_name_en": "Pisey",
+   "full_name_kh": "លី ពិសី"
+  },
+  {
+   "id": "PERSON-0117",
+   "full_name": "TEP Visal",
+   "dob": "1966-10-04",
+   "gender": "M",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0063",
+   "last_name_kh": "ទេព",
+   "first_name_kh": "វិសាល",
+   "last_name_en": "TEP",
+   "first_name_en": "Visal",
+   "full_name_kh": "ទេព វិសាល"
+  },
+  {
+   "id": "PERSON-0125",
+   "full_name": "TEP Piseth",
+   "dob": "1971-10-15",
+   "gender": "M",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0071",
+   "last_name_kh": "ទេព",
+   "first_name_kh": "ពិសិដ្ឋ",
+   "last_name_en": "TEP",
+   "first_name_en": "Piseth",
+   "full_name_kh": "ទេព ពិសិដ្ឋ"
+  },
+  {
+   "id": "PERSON-0135",
+   "full_name": "MAO Pisey",
+   "dob": "2004-10-19",
+   "gender": "F",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0075",
+   "last_name_kh": "ម៉ៅ",
+   "first_name_kh": "ពិសី",
+   "last_name_en": "MAO",
+   "first_name_en": "Pisey",
+   "full_name_kh": "ម៉ៅ ពិសី"
+  },
+  {
+   "id": "PERSON-0137",
+   "full_name": "NOU Bunthoeun",
+   "dob": "2005-02-01",
+   "gender": "M",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0077",
+   "last_name_kh": "នូ",
+   "first_name_kh": "ប៊ុនធឿន",
+   "last_name_en": "NOU",
+   "first_name_en": "Bunthoeun",
+   "full_name_kh": "នូ ប៊ុនធឿន"
+  },
+  {
+   "id": "PERSON-0138",
+   "full_name": "OUK Sreymom",
+   "dob": "1967-12-31",
+   "gender": "F",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0078",
+   "last_name_kh": "អ៊ុក",
+   "first_name_kh": "ស្រីមុំ",
+   "last_name_en": "OUK",
+   "first_name_en": "Sreymom",
+   "full_name_kh": "អ៊ុក ស្រីមុំ"
+  },
+  {
+   "id": "PERSON-0157",
+   "full_name": "PHAN Pisey",
+   "dob": "2022-03-13",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "ផាន់",
+   "first_name_kh": "ពិសី",
+   "last_name_en": "PHAN",
+   "first_name_en": "Pisey",
+   "full_name_kh": "ផាន់ ពិសី"
+  },
+  {
+   "id": "PERSON-0163",
+   "full_name": "PICH Pisey",
+   "dob": "2026-11-08",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "ពេជ្រ",
+   "first_name_kh": "ពិសី",
+   "last_name_en": "PICH",
+   "first_name_en": "Pisey",
+   "full_name_kh": "ពេជ្រ ពិសី"
+  },
+  {
+   "id": "PERSON-0169",
+   "full_name": "LY Dalin",
+   "dob": "2024-01-17",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "លី",
+   "first_name_kh": "ដាលីន",
+   "last_name_en": "LY",
+   "first_name_en": "Dalin",
+   "full_name_kh": "លី ដាលីន"
+  },
+  {
+   "id": "PERSON-0171",
+   "full_name": "LY Malis",
+   "dob": "2026-03-24",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "លី",
+   "first_name_kh": "ម្លិះ",
+   "last_name_en": "LY",
+   "first_name_en": "Malis",
+   "full_name_kh": "លី ម្លិះ"
+  }
+ ],
+ "households": [
+  {
+   "household_id": "HOUSEHOLD-0045",
+   "member_ids": [
+    "PERSON-0107",
+    "PERSON-0108",
+    "PERSON-0169"
+   ],
+   "area_id": "GEO-AREA-0024",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001",
+   "relationships": [
+    {
+     "person_id": "PERSON-0108",
+     "related_person_id": "PERSON-0107",
+     "relationship": "PARENT",
+     "authority_status": "VERIFIED"
+    },
+    {
+     "person_id": "PERSON-0169",
+     "related_person_id": "PERSON-0107",
+     "relationship": "PARENT",
+     "authority_status": "VERIFIED"
+    }
+   ]
+  },
+  {
+   "household_id": "HOUSEHOLD-0033",
+   "member_ids": [
+    "PERSON-0083",
+    "PERSON-0084",
+    "PERSON-0157"
+   ],
+   "area_id": "GEO-AREA-0024",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001",
+   "relationships": [
+    {
+     "person_id": "PERSON-0084",
+     "related_person_id": "PERSON-0083",
+     "relationship": "PARENT",
+     "authority_status": "VERIFIED"
+    },
+    {
+     "person_id": "PERSON-0157",
+     "related_person_id": "PERSON-0083",
+     "relationship": "PARENT",
+     "authority_status": "VERIFIED"
+    }
+   ]
+  },
+  {
+   "household_id": "HOUSEHOLD-0071",
+   "member_ids": [
+    "PERSON-0137"
+   ],
+   "area_id": "GEO-AREA-0028",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001",
+   "relationships": []
+  },
+  {
+   "household_id": "HOUSEHOLD-0069",
+   "member_ids": [
+    "PERSON-0135"
+   ],
+   "area_id": "GEO-AREA-0024",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001",
+   "relationships": []
+  },
+  {
+   "household_id": "HOUSEHOLD-0051",
+   "member_ids": [
+    "PERSON-0117"
+   ],
+   "area_id": "GEO-AREA-0012",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001",
+   "relationships": []
+  },
+  {
+   "household_id": "HOUSEHOLD-0072",
+   "member_ids": [
+    "PERSON-0138"
+   ],
+   "area_id": "GEO-AREA-0030",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001",
+   "relationships": []
+  },
+  {
+   "household_id": "HOUSEHOLD-0047",
+   "member_ids": [
+    "PERSON-0111",
+    "PERSON-0112",
+    "PERSON-0171"
+   ],
+   "area_id": "GEO-AREA-0028",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001",
+   "relationships": [
+    {
+     "person_id": "PERSON-0112",
+     "related_person_id": "PERSON-0111",
+     "relationship": "PARENT",
+     "authority_status": "VERIFIED"
+    },
+    {
+     "person_id": "PERSON-0171",
+     "related_person_id": "PERSON-0111",
+     "relationship": "PARENT",
+     "authority_status": "VERIFIED"
+    }
+   ]
+  },
+  {
+   "household_id": "HOUSEHOLD-0059",
+   "member_ids": [
+    "PERSON-0125"
+   ],
+   "area_id": "GEO-AREA-0028",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001",
+   "relationships": []
+  },
+  {
+   "household_id": "HOUSEHOLD-0039",
+   "member_ids": [
+    "PERSON-0095",
+    "PERSON-0096",
+    "PERSON-0163"
+   ],
+   "area_id": "GEO-AREA-0012",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001",
+   "relationships": [
+    {
+     "person_id": "PERSON-0096",
+     "related_person_id": "PERSON-0095",
+     "relationship": "PARENT",
+     "authority_status": "VERIFIED"
+    },
+    {
+     "person_id": "PERSON-0163",
+     "related_person_id": "PERSON-0095",
+     "relationship": "PARENT",
+     "authority_status": "VERIFIED"
+    }
+   ]
+  }
+ ],
+ "coverages": [
+  {
+   "id": "COVERAGE-0064",
+   "programme_code": "IDPOOR",
+   "household_id": "HOUSEHOLD-0033",
+   "status": "NOT_ELIGIBLE",
+   "assessed_on": "2026-04-27",
+   "valid_until": "2027-04-27",
+   "source_owner_id": "ORGANIZATION-0005",
+   "program_record_ref": "COVERAGE-REF-0064",
+   "basis": "HOUSEHOLD_ASSESSMENT"
+  },
+  {
+   "id": "COVERAGE-0080",
+   "programme_code": "IDPOOR",
+   "household_id": "HOUSEHOLD-0039",
+   "status": "PENDING",
+   "assessed_on": "2026-05-18",
+   "source_owner_id": "ORGANIZATION-0005",
+   "program_record_ref": "COVERAGE-REF-0080",
+   "basis": "HOUSEHOLD_ASSESSMENT"
+  },
+  {
+   "id": "COVERAGE-0097",
+   "programme_code": "IDPOOR",
+   "household_id": "HOUSEHOLD-0045",
+   "status": "ELIGIBLE",
+   "assessed_on": "2026-06-25",
+   "valid_until": "2027-06-25",
+   "source_owner_id": "ORGANIZATION-0005",
+   "program_record_ref": "COVERAGE-REF-0097",
+   "basis": "HOUSEHOLD_ASSESSMENT"
+  },
+  {
+   "id": "COVERAGE-0104",
+   "programme_code": "IDPOOR",
+   "household_id": "HOUSEHOLD-0047",
+   "status": "ELIGIBLE",
+   "assessed_on": "2026-05-14",
+   "valid_until": "2027-05-14",
+   "source_owner_id": "ORGANIZATION-0005",
+   "program_record_ref": "COVERAGE-REF-0104",
+   "basis": "HOUSEHOLD_ASSESSMENT"
+  },
+  {
+   "id": "COVERAGE-0115",
+   "programme_code": "IDPOOR",
+   "household_id": "HOUSEHOLD-0051",
+   "status": "PENDING",
+   "assessed_on": "2026-04-18",
+   "source_owner_id": "ORGANIZATION-0005",
+   "program_record_ref": "COVERAGE-REF-0115",
+   "basis": "HOUSEHOLD_ASSESSMENT"
+  },
+  {
+   "id": "COVERAGE-0126",
+   "programme_code": "IDPOOR",
+   "household_id": "HOUSEHOLD-0059",
+   "status": "ELIGIBLE",
+   "assessed_on": "2026-04-21",
+   "valid_until": "2027-04-21",
+   "source_owner_id": "ORGANIZATION-0005",
+   "program_record_ref": "COVERAGE-REF-0126",
+   "basis": "HOUSEHOLD_ASSESSMENT"
+  },
+  {
+   "id": "COVERAGE-0139",
+   "programme_code": "IDPOOR",
+   "household_id": "HOUSEHOLD-0069",
+   "status": "NOT_ELIGIBLE",
+   "assessed_on": "2026-04-17",
+   "valid_until": "2027-04-17",
+   "source_owner_id": "ORGANIZATION-0005",
+   "program_record_ref": "COVERAGE-REF-0139",
+   "basis": "HOUSEHOLD_ASSESSMENT"
+  },
+  {
+   "id": "COVERAGE-0141",
+   "programme_code": "IDPOOR",
+   "household_id": "HOUSEHOLD-0071",
+   "status": "ELIGIBLE",
+   "assessed_on": "2026-05-01",
+   "valid_until": "2027-05-01",
+   "source_owner_id": "ORGANIZATION-0005",
+   "program_record_ref": "COVERAGE-REF-0141",
+   "basis": "HOUSEHOLD_ASSESSMENT"
+  },
+  {
+   "id": "COVERAGE-0143",
+   "programme_code": "IDPOOR",
+   "household_id": "HOUSEHOLD-0072",
+   "status": "NOT_ELIGIBLE",
+   "assessed_on": "2026-05-22",
+   "valid_until": "2027-05-22",
+   "source_owner_id": "ORGANIZATION-0005",
+   "program_record_ref": "COVERAGE-REF-0143",
+   "basis": "HOUSEHOLD_ASSESSMENT"
+  }
+ ]
+}

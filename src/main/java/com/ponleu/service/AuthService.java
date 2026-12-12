@@ -55,11 +55,14 @@ public class AuthService {
     public TokenResponse login(LoginRequest request) {
         String username = request.username().trim().toLowerCase(Locale.ROOT);
         Optional<UserAccount> account = users.findByUsername(username)
-                .filter(UserAccount::isActive)
                 .filter(candidate -> passwordEncoder.matches(request.password(), candidate.getPasswordHash()));
         if (account.isEmpty()) {
             audit.record(null, AuditAction.LOGIN, AuditResource.SESSION, username, null, AuditOutcome.FAILED);
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
+        }
+        if (!account.get().isActive()) {
+            audit.record(account.get().getId(), AuditAction.LOGIN, AuditResource.SESSION, username, null, AuditOutcome.DENIED);
+            throw new ApiException(ErrorCode.ACCOUNT_SUSPENDED);
         }
         UserAccount user = account.get();
         SessionService.OpenedSession session = sessions.open(user.getId());
