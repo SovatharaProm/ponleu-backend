@@ -67,10 +67,12 @@ public class SubmissionService {
     private final PersonalDataProtector protector;
     private final JsonMapper jsonMapper;
     private final ShockEventRepository shockEvents;
+    private final CamdxOutboundClient outbound;
     private final Clock clock;
 
     public SubmissionService(SubmissionRepository submissions, TaskRepository tasks, TaskActivityLog activities, ExchangeLogService exchangeLogs,
-                             JobQueue jobs, PersonalDataProtector protector, JsonMapper jsonMapper, ShockEventRepository shockEvents, Clock clock) {
+                             JobQueue jobs, PersonalDataProtector protector, JsonMapper jsonMapper, ShockEventRepository shockEvents,
+                             CamdxOutboundClient outbound, Clock clock) {
         this.submissions = submissions;
         this.tasks = tasks;
         this.activities = activities;
@@ -79,6 +81,7 @@ public class SubmissionService {
         this.protector = protector;
         this.jsonMapper = jsonMapper;
         this.shockEvents = shockEvents;
+        this.outbound = outbound;
         this.clock = clock;
     }
 
@@ -157,6 +160,9 @@ public class SubmissionService {
         if (submission.getStatus() != SubmissionStatus.FAILED) {
             throw new ApiException(ErrorCode.SUBMISSION_NOT_FAILED);
         }
+        if (!outbound.enabled()) {
+            throw new ApiException(ErrorCode.SENDING_TURNED_OFF);
+        }
         submission.requeue();
         submissions.flush();
         jobs.enqueue(JobType.SEND_SUBMISSION, submission.getId());
@@ -178,7 +184,9 @@ public class SubmissionService {
     private void save(Task task, SourceCode target, OutboundEnvelope<?> envelope) {
         Submission submission = submissions.saveAndFlush(new Submission(task.getId(), target, envelope.transactionId(),
                 protector.encrypt(jsonMapper.writeValueAsBytes(envelope))));
-        jobs.enqueue(JobType.SEND_SUBMISSION, submission.getId());
+        if (outbound.enabled()) {
+            jobs.enqueue(JobType.SEND_SUBMISSION, submission.getId());
+        }
     }
 
     private void log(Submission submission, ExchangeOutcome outcome) {

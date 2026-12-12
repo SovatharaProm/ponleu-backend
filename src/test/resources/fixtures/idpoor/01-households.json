@@ -1,0 +1,627 @@
+{
+  "transactionId": "CAMDX-IDPOOR-20261120-0001",
+  "sentAt": "2026-11-20T09:00:00+07:00",
+  "records": [
+    {
+      "householdId": "HH001",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "EXPIRED",
+        "level": "POOR_2",
+        "expiresOn": "2026-06-30"
+      },
+      "assessment": {
+        "status": "COMPLETED",
+        "reference": "ASM001",
+        "lastAssessedOn": "2024-06-15"
+      },
+      "address": {
+        "provinceCode": "01",
+        "districtCode": "0102",
+        "communeCode": "010201",
+        "villageCode": "01020101"
+      },
+      "members": [
+        {
+          "nationalId": "100000000051",
+          "fullNameKh": "ចាន់ ស្រីមុំ",
+          "fullNameEn": "Chan Sreymom",
+          "sex": "F",
+          "dateOfBirth": "1968-01-02",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "WIDOWED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000001",
+          "fullNameKh": "សុខ ដារ៉ា",
+          "fullNameEn": "Sok Dara",
+          "sex": "M",
+          "dateOfBirth": "1992-03-14",
+          "relationshipToHead": "CHILD",
+          "maritalStatus": "SINGLE",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": null,
+          "fullNameKh": "សុខ ពិសី",
+          "fullNameEn": "Sok Pisey",
+          "sex": "F",
+          "dateOfBirth": "2014-08-20",
+          "relationshipToHead": "CHILD",
+          "maritalStatus": "SINGLE",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH002",
+      "registrationStatus": "NOT_REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": null,
+      "assessment": {
+        "status": "NOT_ASSESSED",
+        "reference": null,
+        "lastAssessedOn": null
+      },
+      "address": {
+        "provinceCode": "01",
+        "districtCode": "0102",
+        "communeCode": "010202",
+        "villageCode": "01020201"
+      },
+      "members": [
+        {
+          "nationalId": "100000000002",
+          "fullNameKh": "ចាន់ សុខា",
+          "fullNameEn": "Chan Sokha",
+          "sex": "M",
+          "dateOfBirth": "1990-05-02",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000052",
+          "fullNameKh": "មក ស្រីលក្ខ",
+          "fullNameEn": "Mok Sreyleak",
+          "sex": "F",
+          "dateOfBirth": "1992-02-10",
+          "relationshipToHead": "SPOUSE",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000003",
+          "fullNameKh": "ចាន់ វណ្ណា",
+          "fullNameEn": "Chan Vanna",
+          "sex": "M",
+          "dateOfBirth": "1994-09-18",
+          "relationshipToHead": "SIBLING",
+          "maritalStatus": "SINGLE",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000053",
+          "fullNameKh": "ចាន់ បុប្ផា",
+          "fullNameEn": "Chan Bopha",
+          "sex": "F",
+          "dateOfBirth": "1958-07-01",
+          "relationshipToHead": "PARENT",
+          "maritalStatus": "WIDOWED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH004",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "ACTIVE",
+        "level": "POOR_2",
+        "expiresOn": "2028-10-01"
+      },
+      "assessment": {
+        "status": "COMPLETED",
+        "reference": "ASM004-01",
+        "lastAssessedOn": "2026-10-01"
+      },
+      "address": {
+        "provinceCode": "02",
+        "districtCode": "0201",
+        "communeCode": "020101",
+        "villageCode": "02010101"
+      },
+      "members": [
+        {
+          "nationalId": "100000000004",
+          "fullNameKh": "ហេង រិទ្ធី",
+          "fullNameEn": "Heng Rithy",
+          "sex": "M",
+          "dateOfBirth": "1988-01-20",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000054",
+          "fullNameKh": "សុខ ចន្ទា",
+          "fullNameEn": "Sok Chanthea",
+          "sex": "F",
+          "dateOfBirth": "1990-03-15",
+          "relationshipToHead": "SPOUSE",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH005",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "ACTIVE",
+        "level": "POOR_1",
+        "expiresOn": "2028-10-01"
+      },
+      "assessment": {
+        "status": "COMPLETED",
+        "reference": "ASM005-01",
+        "lastAssessedOn": "2026-10-01"
+      },
+      "address": {
+        "provinceCode": "02",
+        "districtCode": "0201",
+        "communeCode": "020102",
+        "villageCode": "02010201"
+      },
+      "members": [
+        {
+          "nationalId": "100000000005",
+          "fullNameKh": "ជា ស្រីមុំ",
+          "fullNameEn": "Chea Srey Mom",
+          "sex": "F",
+          "dateOfBirth": "1985-11-11",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "DIVORCED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": null,
+          "fullNameKh": "ជា វិចិត្រ",
+          "fullNameEn": "Chea Vichet",
+          "sex": "M",
+          "dateOfBirth": "2012-05-05",
+          "relationshipToHead": "CHILD",
+          "maritalStatus": "SINGLE",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH006",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "ACTIVE",
+        "level": "POOR_2",
+        "expiresOn": "2027-08-15"
+      },
+      "assessment": {
+        "status": "PENDING",
+        "reference": "ASM006-PENDING",
+        "lastAssessedOn": "2024-08-15"
+      },
+      "address": {
+        "provinceCode": "17",
+        "districtCode": "1701",
+        "communeCode": "170101",
+        "villageCode": "17010101"
+      },
+      "members": [
+        {
+          "nationalId": "100000000006",
+          "fullNameKh": "គឹម សុភ័ក្ត្រ",
+          "fullNameEn": "Kim Sopheak",
+          "sex": "M",
+          "dateOfBirth": "1991-07-07",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH007",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "EXPIRED",
+        "level": "POOR_1",
+        "expiresOn": "2025-05-10"
+      },
+      "assessment": {
+        "status": "COMPLETED",
+        "reference": "ASM007-01",
+        "lastAssessedOn": "2023-05-10"
+      },
+      "address": {
+        "provinceCode": "17",
+        "districtCode": "1701",
+        "communeCode": "170102",
+        "villageCode": "17010201"
+      },
+      "members": [
+        {
+          "nationalId": "100000000007",
+          "fullNameKh": "លឹម សំណាង",
+          "fullNameEn": "Lim Samnang",
+          "sex": "M",
+          "dateOfBirth": "1987-02-28",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000057",
+          "fullNameKh": "លឹម សុធា",
+          "fullNameEn": "Lim Sothea",
+          "sex": "F",
+          "dateOfBirth": "1989-06-06",
+          "relationshipToHead": "SPOUSE",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000058",
+          "fullNameKh": "លឹម ចាន់",
+          "fullNameEn": "Lim Chan",
+          "sex": "M",
+          "dateOfBirth": "1950-01-15",
+          "relationshipToHead": "PARENT",
+          "maritalStatus": "WIDOWED",
+          "disability": "SEVERE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH008",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "ACTIVE",
+        "level": "POOR_2",
+        "expiresOn": "2028-10-01"
+      },
+      "assessment": {
+        "status": "COMPLETED",
+        "reference": "ASM008-01",
+        "lastAssessedOn": "2026-10-01"
+      },
+      "address": {
+        "provinceCode": "22",
+        "districtCode": "2201",
+        "communeCode": "220101",
+        "villageCode": "22010101"
+      },
+      "members": [
+        {
+          "nationalId": "100000000008",
+          "fullNameKh": "ទូច ស្រីពៅ",
+          "fullNameEn": "Touch Sreypov",
+          "sex": "F",
+          "dateOfBirth": "1996-04-04",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "SINGLE",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH011",
+      "registrationStatus": "NOT_REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": null,
+      "assessment": {
+        "status": "NOT_ASSESSED",
+        "reference": null,
+        "lastAssessedOn": null
+      },
+      "address": {
+        "provinceCode": "24",
+        "districtCode": "2401",
+        "communeCode": "240102",
+        "villageCode": "24010201"
+      },
+      "members": [
+        {
+          "nationalId": "100000000011",
+          "fullNameKh": "ផាន បូរី",
+          "fullNameEn": "Phan Borey",
+          "sex": "M",
+          "dateOfBirth": "1989-08-08",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000061",
+          "fullNameKh": "ស៊ុន ស្រីនាង",
+          "fullNameEn": "Sun Sreyneang",
+          "sex": "F",
+          "dateOfBirth": "1991-09-09",
+          "relationshipToHead": "SPOUSE",
+          "maritalStatus": "MARRIED",
+          "disability": "MODERATE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH012",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "ACTIVE",
+        "level": "POOR_2",
+        "expiresOn": "2028-09-01"
+      },
+      "assessment": {
+        "status": "COMPLETED",
+        "reference": "ASM012-02",
+        "lastAssessedOn": "2026-09-01"
+      },
+      "address": {
+        "provinceCode": "01",
+        "districtCode": "0102",
+        "communeCode": "010202",
+        "villageCode": "01020201"
+      },
+      "members": [
+        {
+          "nationalId": "100000000012",
+          "fullNameKh": "ម៉ៅ ពិសិដ្ឋ",
+          "fullNameEn": "Mao Piseth",
+          "sex": "M",
+          "dateOfBirth": "1991-10-10",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "SINGLE",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH013",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "ACTIVE",
+        "level": "POOR_2",
+        "expiresOn": "2028-10-01"
+      },
+      "assessment": {
+        "status": "COMPLETED",
+        "reference": "ASM013-01",
+        "lastAssessedOn": "2026-10-01"
+      },
+      "address": {
+        "provinceCode": "01",
+        "districtCode": "0102",
+        "communeCode": "010202",
+        "villageCode": "01020201"
+      },
+      "members": [
+        {
+          "nationalId": "100000000013",
+          "fullNameKh": "យឹម សុវណ្ណ",
+          "fullNameEn": "Yim Sovann",
+          "sex": "M",
+          "dateOfBirth": "1986-03-03",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH014",
+      "registrationStatus": "NOT_REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": null,
+      "assessment": {
+        "status": "NOT_ASSESSED",
+        "reference": null,
+        "lastAssessedOn": null
+      },
+      "address": {
+        "provinceCode": "02",
+        "districtCode": "0201",
+        "communeCode": "020101",
+        "villageCode": "02010101"
+      },
+      "members": [
+        {
+          "nationalId": "100000000014",
+          "fullNameKh": "នៅ ស្រីនិច",
+          "fullNameEn": "Nov Sreynich",
+          "sex": "F",
+          "dateOfBirth": "1998-02-14",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "SINGLE",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH015",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "ACTIVE",
+        "level": "POOR_2",
+        "expiresOn": "2026-05-01"
+      },
+      "assessment": {
+        "status": "COMPLETED",
+        "reference": "ASM015-OLD",
+        "lastAssessedOn": "2024-05-01"
+      },
+      "address": {
+        "provinceCode": "02",
+        "districtCode": "0201",
+        "communeCode": "020102",
+        "villageCode": "02010201"
+      },
+      "members": [
+        {
+          "nationalId": "100000000015",
+          "fullNameKh": "អ៊ុក ចិន្តា",
+          "fullNameEn": "Ouk Chenda",
+          "sex": "F",
+          "dateOfBirth": "1984-09-09",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000065",
+          "fullNameKh": "ហុង សុភា",
+          "fullNameEn": "Hong Sophea",
+          "sex": "M",
+          "dateOfBirth": "1982-12-12",
+          "relationshipToHead": "SPOUSE",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH016",
+      "registrationStatus": "NOT_REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": null,
+      "assessment": {
+        "status": "NOT_ASSESSED",
+        "reference": null,
+        "lastAssessedOn": null
+      },
+      "address": null,
+      "members": [
+        {
+          "nationalId": "100000000016",
+          "fullNameKh": "ពេជ្រ រចនា",
+          "fullNameEn": "Pich Rachana",
+          "sex": "F",
+          "dateOfBirth": "1997-01-01",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "SINGLE",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH017",
+      "registrationStatus": "NOT_REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": null,
+      "assessment": {
+        "status": "NOT_ASSESSED",
+        "reference": null,
+        "lastAssessedOn": null
+      },
+      "address": {
+        "provinceCode": "22",
+        "districtCode": "2201",
+        "communeCode": "220103",
+        "villageCode": "22010301"
+      },
+      "members": [
+        {
+          "nationalId": "100000000067",
+          "fullNameKh": "រិន វុទ្ធី",
+          "fullNameEn": "Rin Vuthy",
+          "sex": "M",
+          "dateOfBirth": "1980-04-04",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    },
+    {
+      "householdId": "HH019",
+      "registrationStatus": "REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": {
+        "status": "ACTIVE",
+        "level": "AT_RISK",
+        "expiresOn": "2027-01-10"
+      },
+      "assessment": {
+        "status": "COMPLETED",
+        "reference": "ASM019-01",
+        "lastAssessedOn": "2025-01-10"
+      },
+      "address": {
+        "provinceCode": "01",
+        "districtCode": "0102",
+        "communeCode": "010201",
+        "villageCode": "01020102"
+      },
+      "members": [
+        {
+          "nationalId": "100000000019",
+          "fullNameKh": "សេង កញ្ញា",
+          "fullNameEn": "Seng Kanha",
+          "sex": "F",
+          "dateOfBirth": "1999-05-05",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "SINGLE",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-20T09:00:00+07:00"
+    }
+  ]
+}

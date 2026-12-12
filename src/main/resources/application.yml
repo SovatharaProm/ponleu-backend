@@ -49,9 +49,9 @@ ponleu:
       connect-timeout: PT5S
       read-timeout: PT20S
     outbound:
-      base-url: ${CAMDX_BASE_URL}
-      client-id: ${CAMDX_CLIENT_ID}
-      api-key: ${CAMDX_API_KEY}
+      base-url: ${CAMDX_BASE_URL:}
+      client-id: ${CAMDX_CLIENT_ID:}
+      api-key: ${CAMDX_API_KEY:}
       mlvt-path: /mlvt/returnees/updates
       idpoor-path: /idpoor/households/updates
       connect-timeout: PT5S

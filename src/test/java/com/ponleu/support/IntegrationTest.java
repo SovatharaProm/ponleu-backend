@@ -39,7 +39,7 @@ public abstract class IntegrationTest {
     protected static final String ROOT_USERNAME = "root";
     protected static final String ROOT_PASSWORD = "root-test-password";
     protected static final String OFFICER_PASSWORD = "officer-password";
-    protected static final Path MOCK_DATA = Path.of("..", "data", "mock");
+    protected static final Path FIXTURES = Path.of("src", "test", "resources", "fixtures");
 
     @LocalServerPort
     private int port;
@@ -117,7 +117,7 @@ public abstract class IntegrationTest {
 
     protected ApiClient.Response ingestFile(SourceCode source, String mockFile) {
         try {
-            return ingest(source, jsonMapper.readTree(Files.readAllBytes(MOCK_DATA.resolve(mockFile))));
+            return ingest(source, jsonMapper.readTree(Files.readAllBytes(FIXTURES.resolve(mockFile))));
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }

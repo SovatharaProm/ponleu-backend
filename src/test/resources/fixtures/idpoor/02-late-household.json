@@ -1,0 +1,48 @@
+{
+  "transactionId": "CAMDX-IDPOOR-20261126-0002",
+  "sentAt": "2026-11-26T09:00:00+07:00",
+  "records": [
+    {
+      "householdId": "HH009",
+      "registrationStatus": "NOT_REGISTERED",
+      "registrationUnit": "HOUSEHOLD",
+      "equityCard": null,
+      "assessment": {
+        "status": "NOT_ASSESSED",
+        "reference": null,
+        "lastAssessedOn": null
+      },
+      "address": {
+        "provinceCode": "22",
+        "districtCode": "2201",
+        "communeCode": "220103",
+        "villageCode": "22010301"
+      },
+      "members": [
+        {
+          "nationalId": "100000000009",
+          "fullNameKh": "កែវ វីរៈ",
+          "fullNameEn": "Keo Vireak",
+          "sex": "M",
+          "dateOfBirth": "1993-12-12",
+          "relationshipToHead": "HEAD",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        },
+        {
+          "nationalId": "100000000059",
+          "fullNameKh": "ស៊ឹម ស្រីអូន",
+          "fullNameEn": "Sim Sreyoun",
+          "sex": "F",
+          "dateOfBirth": "1995-03-03",
+          "relationshipToHead": "SPOUSE",
+          "maritalStatus": "MARRIED",
+          "disability": "NONE",
+          "vitalStatus": "ALIVE"
+        }
+      ],
+      "updatedAt": "2026-11-26T09:00:00+07:00"
+    }
+  ]
+}

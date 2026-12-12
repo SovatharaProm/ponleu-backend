@@ -69,7 +69,7 @@ class ReRegistrationTest extends IntegrationTest {
     }
 
     private ObjectNode record(String recordId) throws IOException {
-        JsonNode file = jsonMapper.readTree(MOCK_DATA.resolve("mlvt/01-returnees.json").toFile());
+        JsonNode file = jsonMapper.readTree(FIXTURES.resolve("mlvt/01-returnees.json").toFile());
         return (ObjectNode) file.path("records").valueStream()
                 .filter(node -> node.path("recordId").asString().equals(recordId))
                 .findFirst().orElseThrow().deepCopy();
