@@ -106,8 +106,7 @@ public class CamdxRecordMapper {
     }
 
     private static String identity(CamdxPerson person) {
-        String reference = person.assignedIdentityRef();
-        return person.isVerified() && reference != null && !reference.isBlank() ? reference.strip() : null;
+        return person.id() == null || person.id().isBlank() ? null : person.id().strip();
     }
 
     private static String khmerName(CamdxPerson person) {

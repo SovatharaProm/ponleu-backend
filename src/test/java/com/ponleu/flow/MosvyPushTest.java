@@ -104,6 +104,8 @@ class MosvyPushTest extends IntegrationTest {
         assertThat(detail.path("nssf").path("reference").asString()).isEqualTo("COVERAGE-REF-0032");
         assertThat(detail.path("household").path("householdId").asString()).isEqualTo("HOUSEHOLD-0071");
         assertThat(detail.path("representative").path("fullNameEn").asString()).isEqualTo("NOU Bunthoeun");
+        assertThat(detail.path("representative").path("nationalId").asString()).isEqualTo("PERSON-0137");
+        assertThat(notEligibleMembers(rootToken)).containsExactlyInAnyOrder("PERSON-0083", "PERSON-0084", "PERSON-0157");
         assertThat(detail.path("reason").asString()).contains("Household HOUSEHOLD-0071 is registered with IDPoor");
 
         JsonNode notEligibleDetail = api().get("/api/v1/tasks/" + taskId("SHOCK-EVENT-0005"), rootToken).data();
@@ -179,6 +181,14 @@ class MosvyPushTest extends IntegrationTest {
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    private List<String> notEligibleMembers(String token) {
+        String officerToken = api().login(jdbc.sql("SELECT u.username FROM tasks t JOIN users u ON u.id = t.assigned_officer_id "
+                + "JOIN mlvt_returnees r ON r.id = t.representative_returnee_id WHERE r.record_id = 'SHOCK-EVENT-0005'").query(String.class).single(),
+                OFFICER_PASSWORD);
+        return api().get("/api/v1/tasks/" + taskId("SHOCK-EVENT-0005"), officerToken).data().path("household").path("members").valueStream()
+                .map(member -> member.path("nationalId").asString()).toList();
     }
 
     private Long taskId(String recordId) {
